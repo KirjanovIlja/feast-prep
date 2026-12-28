@@ -10,8 +10,11 @@ with or endorsed by EUROCONTROL. For the real test format use the official FEAST
 
 ## Modules
 - [x] Mental math — arithmetic, headings, speed/time/distance, clock times; sprint or fixed set; typed or multiple choice
-- [x] Shapes & colours — sorting rules (first match wins, rules change), same/different, flash memory, count fast, colour clash
-- [ ] Spatial · Memory · Multitasking · Radar
+- [x] Shapes & colours — pair or colour, sorting rules (first match wins, rules change), same/different, flash memory, count fast, colour clash
+- [x] Spatial — fold the cube (all 11 nets), equal/unequal line figures, left/right from the figure's view
+- [x] Memory — instrument readings, symbols kept through sums, digit span
+- [x] Radar — spot the conflict, distances & directions on a 5 NM grid, priority & route (the app's own stated rules)
+- [ ] Multitasking
 
 ## Develop
 No Node needed — vanilla JS, Python 3 build, headless Chrome for tests.

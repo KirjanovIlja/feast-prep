@@ -878,3 +878,197 @@
 .prose-sm p + p {
   margin-top: var(--s-2);
 }
+
+/* ---------------- Spatial / memory / radar drills ---------------- */
+.svgbox,
+.cube,
+.net,
+.linefig,
+.person,
+.instr,
+.sym {
+  display: inline-block;
+  line-height: 0;
+}
+.svgbox svg,
+.cube svg,
+.net svg,
+.linefig svg,
+.person svg,
+.instr svg,
+.sym svg {
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-display);
+}
+.vis-net .net {
+  width: 210px;
+  height: 160px;
+}
+.cube.opt {
+  width: 74px;
+  height: 78px;
+}
+.choices.visual button {
+  min-height: 92px;
+}
+.vis-eq {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.eq-top {
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+  border-radius: var(--r-md);
+  background: var(--elev);
+}
+.eq-low {
+  padding: 8px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--sc, var(--blue)) 10%, var(--elev));
+}
+.linefig {
+  width: 118px;
+  height: 118px;
+  background: #fff;
+  border-radius: 8px;
+}
+.person {
+  width: 150px;
+  height: 190px;
+}
+.vis-instr {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+.vis-instr.n4 {
+  grid-template-columns: repeat(2, 1fr);
+}
+.vis-instr.one {
+  grid-template-columns: 140px;
+  justify-content: center;
+}
+.instr-cell {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  background: var(--elev);
+  padding: 6px;
+}
+.instr-cell .instr {
+  width: 100%;
+  height: 100%;
+}
+.instr-cell.blank {
+  border: 2px dashed var(--line);
+  background: transparent;
+  align-content: center;
+  gap: 2px;
+}
+.instr-cell.blank span {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--orange);
+  min-height: 30px;
+}
+.instr-cell.blank small {
+  font-size: 11px;
+  color: var(--text-3);
+  text-align: center;
+  line-height: 1.2;
+}
+.instr-cell.hole {
+  border: 3px solid var(--orange);
+  background: color-mix(in srgb, var(--orange) 8%, transparent);
+}
+.vis-syms {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  max-width: 300px;
+}
+.vis-syms .sym {
+  width: 72px;
+  height: 72px;
+}
+.sym.opt {
+  width: 56px;
+  height: 56px;
+}
+.vis-digits {
+  font-family: var(--font-display);
+  font-size: 50px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+.vis-digits.masked {
+  color: var(--text-3);
+}
+.radar-light {
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.vis-map {
+  width: 100%;
+  max-width: 360px;
+}
+.vis-map svg,
+.radar-light svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-display);
+}
+.route-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.route-opt b {
+  font-size: 22px;
+}
+.vis-pc {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  max-width: 320px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--elev);
+}
+.vis-pc > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: var(--r-md);
+  background: #fff;
+}
+.vis-pc small {
+  font-weight: 600;
+  color: var(--text-2);
+}
+.blob {
+  width: 54px;
+  height: 30px;
+  border-radius: 40% 55% 45% 60% / 60% 45% 55% 40%;
+  transform: rotate(-6deg);
+}
+.choices.n4.visual button {
+  min-height: 72px;
+}

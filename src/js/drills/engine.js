@@ -44,6 +44,7 @@
     if (given == null) return false;
     var g = String(given).trim();
     if (g === "") return false;
+    if (q.exact) return g === String(q.answer);
     if (q.clock) return g.replace(/\D/g, "").padStart(4, "0") === q.answer;
     if (/^\d+$/.test(String(q.answer)) && /^\d+$/.test(g)) return Number(g) === Number(q.answer);
     return g === String(q.answer);
@@ -302,13 +303,18 @@
         fixEl.innerHTML = "";
         fixEl.appendChild(document.createTextNode("Answer: "));
         fixEl.appendChild(h("b", null, q.display));
-        if (q.mask && q.visual) {
+        if (q.reveal) {
+          // redraw the picture with the answer marked (e.g. the conflicting pair)
+          visualEl.innerHTML = "";
+          visualEl.appendChild(q.reveal());
+          visualEl.style.display = "";
+        } else if (q.mask && q.visual) {
           // reveal the picture again so the mistake can be seen
           visualEl.innerHTML = "";
           visualEl.appendChild(q.visual());
           visualEl.style.display = "";
         }
-        delay = q.visual ? 1500 : 1100;
+        delay = q.reveal ? 2200 : q.visual ? 1500 : 1100;
       }
       updateHead();
       if (cfg.mode === "count" && session.items.length >= cfg.length) {

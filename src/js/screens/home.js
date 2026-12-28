@@ -6,12 +6,7 @@
   var ui = FP.ui;
 
   /* Modules still to build — shown on the board as "soon". */
-  FP.SOON = [
-    { code: "SPA", name: "Spatial", sub: "Cubes, rotation, left–right" },
-    { code: "MEM", name: "Memory", sub: "Instruments, pictograms, numbers" },
-    { code: "MLT", name: "Multitasking", sub: "Several streams at once" },
-    { code: "RAD", name: "Radar", sub: "Conflicts, levels, priorities" },
-  ];
+  FP.SOON = [{ code: "MLT", name: "Multitasking", sub: "Several streams at once" }];
 
   function disclaimer() {
     return h(
@@ -108,7 +103,7 @@
           "div.quick-row",
           null,
           quick("math", { types: ["arith", "heading", "tsd", "clock"], level: 2, mode: "sprint", length: 120, answer: "type" }, "Math sprint", "2 min · mixed"),
-          quick("visual", { types: ["rules", "pairs", "flash", "count", "stroop"], level: 2, mode: "sprint", length: 120, answer: "choice" }, "Shapes sprint", "2 min · mixed")
+          quick("visual", { types: ["paircol", "rules", "pairs", "flash", "count", "stroop"], level: 2, mode: "sprint", length: 120, answer: "choice" }, "Shapes sprint", "2 min · mixed")
         ),
         h("div.block", null, h("div.block-title", null, h("span", null, "Skills"), h("span", null, mods.length + " of " + (mods.length + FP.SOON.length) + " open")), strips),
         disclaimer()

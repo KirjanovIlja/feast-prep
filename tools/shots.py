@@ -24,6 +24,16 @@ SCENARIOS = {
     "flash-ask": ("#/", 852, "FP.store.saveSetup('visual',{types:['flash'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');await T.sleep(3600);"),
     "count": ("#/", 852, "FP.store.saveSetup('visual',{types:['count'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');await T.sleep(400);"),
     "stroop": ("#/", 852, "FP.store.saveSetup('visual',{types:['stroop'],level:3,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');await T.sleep(400);"),
+    'cube': ("#/", 900, "FP.store.saveSetup('spatial',{types:['cube'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/spatial');await T.click('Start');await T.sleep(400);"),
+    'equal': ("#/", 900, "FP.store.saveSetup('spatial',{types:['equal'],level:3,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/spatial');await T.click('Start');await T.sleep(400);"),
+    'side': ("#/", 900, "FP.store.saveSetup('spatial',{types:['side'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/spatial');await T.click('Start');await T.sleep(400);"),
+    'instr': ("#/", 900, "FP.store.saveSetup('memory',{types:['instr'],level:3,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/memory');await T.click('Start');await T.sleep(300);"),
+    'instr-ask': ("#/", 900, "FP.store.saveSetup('memory',{types:['instr'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/memory');await T.click('Start');await T.sleep(7000);"),
+    'symbols': ("#/", 900, "FP.store.saveSetup('memory',{types:['symbols'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/memory');await T.click('Start');await T.sleep(300);"),
+    'conflict': ("#/", 900, "FP.store.saveSetup('radar',{types:['conflict'],level:3,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/radar');await T.click('Start');await T.sleep(400);"),
+    'map': ("#/", 900, "FP.store.saveSetup('radar',{types:['map'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/radar');await T.click('Start');await T.sleep(400);"),
+    'route': ("#/", 900, "FP.store.saveSetup('radar',{types:['route'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/radar');await T.click('Start');await T.sleep(400);"),
+    'paircol': ("#/", 900, "FP.store.saveSetup('visual',{types:['paircol'],level:3,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');await T.sleep(400);"),
     "results": ("#/", 1300, "FP.store.saveSetup('visual',{types:['rules','pairs','count','stroop'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');for(var i=0;i<10;i++){var b=document.querySelectorAll('.choices button, .keypad button');if(document.querySelector('.choices'))b[i%2].click();else{b[2].dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));}await T.sleep(1700);}await T.sleep(400);"),
 }
 

@@ -361,12 +361,72 @@
     };
   }
 
-  var GEN = { rules: genRules, pairs: genPairs, flash: genFlash, count: genCount, stroop: genStroop };
+  /* ---------------- 6. Pair or colour ---------------- */
+  var PC_COLORS = ["blue", "yellow", "red"];
+  var PC_SHAPES = ["circle", "triangle", "square", "hexagon"];
+  function newPcRule(level) {
+    return {
+      by: level === 1 ? "shape" : pick(["shape", "colour"]),
+      side: level === 3 ? pick(["item", "pair item"]) : "item",
+    };
+  }
+  function genPairColour(level, ctx) {
+    var fresh = false;
+    if (!ctx.rule || ctx.left <= 0) {
+      var r;
+      do { r = newPcRule(level); } while (ctx.rule && level > 1 && r.by === ctx.rule.by && r.side === ctx.rule.side);
+      ctx.rule = r;
+      ctx.left = [12, 8, 5][level - 1];
+      fresh = true;
+    }
+    ctx.left--;
+    var rule = ctx.rule;
+    var a = { shape: pick(PC_SHAPES), color: pick(PC_COLORS), num: null };
+    var b = { shape: pick(PC_SHAPES), color: pick(PC_COLORS), num: null };
+    var wantPair = Math.random() < 0.35;
+    if (rule.by === "shape") { if (wantPair) b.shape = a.shape; else while (b.shape === a.shape) b.shape = pick(PC_SHAPES); }
+    else { if (wantPair) b.color = a.color; else while (b.color === a.color) b.color = pick(PC_COLORS); }
+    var isPair = rule.by === "shape" ? a.shape === b.shape : a.color === b.color;
+    var colourOf = rule.side === "item" ? a : b;
+    var ans = isPair ? "pair" : colourOf.color;
+    var banner = h(
+      "div.rule-panel",
+      null,
+      h("div.rule-head", null, h("span", null, fresh ? "New rule" : "Rule")),
+      h("div.rule-row", null, h("b", null, "1"), "Same " + rule.by + " → PAIR"),
+      h("div.rule-row", null, h("b", null, "2"), "Otherwise → colour of the " + rule.side.toUpperCase())
+    );
+    return {
+      banner: banner,
+      bannerFresh: fresh,
+      visual: function () {
+        return h(
+          "div.vis-pc",
+          null,
+          h("div", null, h("small", null, "Item"), figEl(a, "mid")),
+          h("div", null, h("small", null, "Pair item"), figEl(b, "mid"))
+        );
+      },
+      text: "",
+      reviewText: describe(a) + " / " + describe(b) + " — same " + rule.by + " → pair, else colour of the " + rule.side,
+      kind: "choice",
+      options: ["pair"].concat(PC_COLORS),
+      keys: ["", "", "", ""],
+      optionNode: function (o) { return o === "pair" ? h("span.word-opt", null, "Pair") : h("span.blob", { style: "background:" + C[o].hex }); },
+      optionLabel: function (o) { return o === "pair" ? "Pair" : C[o].name; },
+      answer: ans,
+      display: ans === "pair" ? "Pair" : C[ans].name,
+      explain: isPair ? "Same " + rule.by + " → Pair" : "Different " + rule.by + " → colour of the " + rule.side + ": " + C[colourOf.color].name,
+    };
+  }
+
+  var GEN = { paircol: genPairColour, rules: genRules, pairs: genPairs, flash: genFlash, count: genCount, stroop: genStroop };
   var TYPES = [
     { id: "rules", label: "Sorting rules", desc: "Put each figure in a category. The first rule that matches wins; rules change as you go." },
     { id: "pairs", label: "Same or different", desc: "Compare two figures fast — shape, colour, number." },
     { id: "flash", label: "Flash memory", desc: "Shapes flash for 3 seconds, then one question about what you saw." },
     { id: "count", label: "Count fast", desc: "Find and count the targets in a busy field." },
+    { id: "paircol", label: "Pair or colour", desc: "Two figures: answer PAIR if they match by the rule, otherwise tap the colour the rule asks for. The rule changes." },
     { id: "stroop", label: "Colour clash", desc: "The word says one colour, the ink shows another — answer what's asked." },
   ];
 
@@ -377,7 +437,7 @@
     code: "SCN",
     name: "Shapes & colours",
     short: "Shapes, colours & numbers",
-    sub: "Sorting rules, compare, flash memory, counting, colour clash",
+    sub: "Pair or colour, sorting rules, compare, flash, count, colour clash",
     color: "var(--orange)",
     intro: "Quick visual decisions under time pressure: apply the rule, compare, remember, count.",
     types: TYPES,

@@ -18,7 +18,7 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 def main():
     subprocess.run([sys.executable, str(ROOT / "tools" / "build.py")], check=True)
     html = (ROOT / "dist" / "feast-prep.html").read_text(encoding="utf-8")
-    order = ["harness.js", "math.test.js", "visual.test.js"]
+    order = ["harness.js", "math.test.js", "visual.test.js", "modules.test.js"]
     scripts = "".join(
         "<script>" + (ROOT / "tests" / f).read_text(encoding="utf-8") + "</script>" for f in order
     )
