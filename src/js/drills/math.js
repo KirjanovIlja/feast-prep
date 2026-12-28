@@ -242,4 +242,18 @@
   }
 
   FP.math = { TYPES: TYPES, generate: generate, check: check, hdg: hdg, clock: clock, _gen: GEN };
+
+  FP.engine.register({
+    id: "math",
+    code: "MTH",
+    name: "Mental math",
+    sub: "Arithmetic, headings, speed–time–distance, clock",
+    color: "var(--blue)",
+    intro: "No paper, no calculator — like the real tests. Speed comes from accuracy first.",
+    types: TYPES,
+    defaults: { types: TYPES.map(function (t) { return t.id; }), level: 1, mode: "sprint", length: 60, answer: "type" },
+    answerModes: true,
+    generate: function (cfg) { return generate(cfg.types, cfg.level, cfg.answer === "choice"); },
+    check: check,
+  });
 })();

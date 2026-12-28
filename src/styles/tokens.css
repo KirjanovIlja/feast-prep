@@ -2,40 +2,40 @@
    Design tokens
    ========================================================================== */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Palette */
-  --bg: #101014;
-  --surface: #19191f;
-  --elev: #222229;
-  --elev-2: #2a2a32;
-  --text: #f4f2f5;
-  --text-2: #92909a;
-  --text-3: #64626c;
-  --purple: #8c79b8;
-  --purple-soft: rgba(140, 121, 184, 0.14);
-  --gold: #c4aa78;
-  --gold-soft: rgba(196, 170, 120, 0.12);
-  --line: #303038;
-  --line-soft: rgba(255, 255, 255, 0.06);
-  --danger: #c9707a;
-  --danger-soft: rgba(201, 112, 122, 0.12);
-  --success: #7fae8e;
-  --success-soft: rgba(127, 174, 142, 0.12);
+  /* Palette — light, aviation-inspired: white chart paper, navy ink,
+     ICAO sign yellow, safety orange. */
+  --bg: #eef2f6;
+  --surface: #ffffff;
+  --elev: #f3f6f9;
+  --elev-2: #e4eaf1;
+  --text: #0b1f3a;
+  --text-2: #4a5b73;
+  --text-3: #8592a6;
+  --navy: #0b2a55;
+  --blue: #1e5aa8;
+  --sign: #ffc72c;
+  --sign-ink: #111111;
+  --orange: #f26b1d;
+  --purple: #1e5aa8;
+  --purple-soft: rgba(30, 90, 168, 0.1);
+  --gold: #b7791f;
+  --gold-soft: rgba(255, 199, 44, 0.22);
+  --line: #d3dbe5;
+  --line-soft: rgba(11, 31, 58, 0.08);
+  --danger: #d0342c;
+  --danger-soft: rgba(208, 52, 44, 0.1);
+  --success: #138a4e;
+  --success-soft: rgba(19, 138, 78, 0.1);
+  --scrim: rgba(11, 31, 58, 0.38);
 
-  /* Per-game accents (muted, used sparingly) */
-  --g-mafia: #a0525e;
-  --g-mrwhite: #b9b6c4;
-  --g-alias: #5fa39b;
-  --g-crocodile: #8aa86a;
-  --g-spy: #6f8fc2;
-  --g-quiz: #c4aa78;
-
-  /* Typography */
+  /* Typography — DIN ships with iOS/macOS (no web fonts: the app works offline) */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
-  --font-display: ui-serif, "New York", "Iowan Old Style", "Palatino", Georgia, serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --font-display: "DIN Alternate", "DIN Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow",
+    -apple-system, sans-serif;
+  --font-mono: "DIN Alternate", ui-monospace, "SF Mono", Menlo, monospace;
 
   --fs-xs: 12px;
   --fs-sm: 14px;
@@ -66,8 +66,8 @@
   --r-pill: 999px;
 
   /* Elevation */
-  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 6px 18px rgba(0, 0, 0, 0.28);
-  --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 18px 40px rgba(0, 0, 0, 0.45);
+  --shadow-1: 0 1px 2px rgba(11, 31, 58, 0.06), 0 4px 14px rgba(11, 31, 58, 0.06);
+  --shadow-2: 0 2px 6px rgba(11, 31, 58, 0.08), 0 18px 40px rgba(11, 31, 58, 0.16);
 
   /* Motion */
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);

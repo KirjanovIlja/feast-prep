@@ -15,12 +15,16 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 TYPE3 = """for (var k=0;k<3;k++){var t=document.querySelector('.q-text').textContent;var a=String(T.solve(t));a.split('').forEach(function(d){var b=[].filter.call(document.querySelectorAll('.keypad button'),function(x){return x.textContent===d})[0];b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));});if(document.querySelector('.q-text').textContent===t)document.querySelector('.k-ok').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await T.sleep(400);}"""
 
 SCENARIOS = {
-    "home": ("#/", 852, "await T.sleep(300);"),
-    "setup": ("#/math", 1250, "await T.sleep(300);"),
-    "run-type": ("#/math", 852, "await T.click('Start');" + TYPE3 + "var b=[].filter.call(document.querySelectorAll('.keypad button'),function(x){return x.textContent==='4'})[0];b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await T.sleep(200);"),
-    "run-choice": ("#/math", 852, "FP.store.saveSetup('math',{types:['heading'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/math');await T.click('Start');await T.sleep(300);"),
-    "results": ("#/math", 1300, "FP.store.saveSetup('math',{types:['arith','heading','tsd','clock'],level:1,mode:'count',length:10,answer:'type'});await T.go('#/');await T.go('#/math');await T.click('Start');"
-                + "for(var i=0;i<10;i++){var t=document.querySelector('.q-text');if(!t)break;t=t.textContent;var a=String(T.solve(t));if(i%4===3)a='1';a.split('').forEach(function(d){var b=[].filter.call(document.querySelectorAll('.keypad button'),function(x){return x.textContent===d})[0];if(b)b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));});var q2=document.querySelector('.q-text');if(q2&&q2.textContent===t)document.querySelector('.k-ok').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await T.sleep(1300);}await T.sleep(500);"),
+    "home": ("#/", 1250, "await T.sleep(300);"),
+    "setup": ("#/skill/visual", 1100, "await T.sleep(300);"),
+    "run-math": ("#/skill/math", 852, "await T.click('Start');" + TYPE3),
+    "rules": ("#/", 852, "FP.store.saveSetup('visual',{types:['rules'],level:3,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');await T.sleep(400);"),
+    "pairs": ("#/", 852, "FP.store.saveSetup('visual',{types:['pairs'],level:3,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');await T.sleep(400);"),
+    "flash": ("#/", 852, "FP.store.saveSetup('visual',{types:['flash'],level:3,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');await T.sleep(800);"),
+    "flash-ask": ("#/", 852, "FP.store.saveSetup('visual',{types:['flash'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');await T.sleep(3600);"),
+    "count": ("#/", 852, "FP.store.saveSetup('visual',{types:['count'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');await T.sleep(400);"),
+    "stroop": ("#/", 852, "FP.store.saveSetup('visual',{types:['stroop'],level:3,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');await T.sleep(400);"),
+    "results": ("#/", 1300, "FP.store.saveSetup('visual',{types:['rules','pairs','count','stroop'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');for(var i=0;i<10;i++){var b=document.querySelectorAll('.choices button, .keypad button');if(document.querySelector('.choices'))b[i%2].click();else{b[2].dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));}await T.sleep(1700);}await T.sleep(400);"),
 }
 
 

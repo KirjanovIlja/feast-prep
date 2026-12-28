@@ -5,14 +5,12 @@
   var h = FP.h;
   var ui = FP.ui;
 
-  /* Skills map: one per ability FEAST measures. Only modules that exist are playable. */
-  FP.SKILLS = [
-    { id: "math", name: "Mental math", sub: "Arithmetic, headings, speed–time–distance, clock", glyph: "±", color: "var(--c-math)", ready: true },
-    { id: "spatial", name: "Spatial", sub: "Cubes, rotation, left–right", glyph: "◇", color: "var(--c-spatial)" },
-    { id: "memory", name: "Memory", sub: "Instruments, symbols, numbers", glyph: "◎", color: "var(--c-memory)" },
-    { id: "attention", name: "Attention", sub: "Vigilance, conflicts, multitasking", glyph: "◉", color: "var(--c-attention)" },
-    { id: "planning", name: "Planning & rules", sub: "Sequencing, applying rules", glyph: "≡", color: "var(--c-planning)" },
-    { id: "radar", name: "Radar", sub: "Levels, corridors, priorities", glyph: "⌖", color: "var(--c-radar)" },
+  /* Modules still to build — shown on the board as "soon". */
+  FP.SOON = [
+    { code: "SPA", name: "Spatial", sub: "Cubes, rotation, left–right" },
+    { code: "MEM", name: "Memory", sub: "Instruments, pictograms, numbers" },
+    { code: "MLT", name: "Multitasking", sub: "Several streams at once" },
+    { code: "RAD", name: "Radar", sub: "Conflicts, levels, priorities" },
   ];
 
   function disclaimer() {
@@ -23,33 +21,67 @@
     );
   }
 
+  function moduleBest(id) {
+    var list = FP.store.history().filter(function (r) { return r.skill === id && r.counted; });
+    if (!list.length) return null;
+    return list.reduce(function (a, r) { return r.rate > a ? r.rate : a; }, 0);
+  }
+
   FP.screens.home = function () {
     var w = FP.store.weekStats();
     var streak = FP.store.streak();
-    var skills = h(
-      "div.skills",
+    var mods = Object.keys(FP.engine.modules).map(function (k) { return FP.engine.modules[k]; });
+
+    var strips = h(
+      "div.strips",
       null,
-      FP.SKILLS.map(function (s) {
+      mods.map(function (m) {
+        var best = moduleBest(m.id);
         return h(
           "button",
           {
             type: "button",
-            class: "skill pressable" + (s.ready ? "" : " soon"),
-            style: "--sc:" + s.color,
-            disabled: !s.ready,
-            "aria-label": s.name + (s.ready ? "" : " — coming soon"),
+            class: "strip pressable",
+            style: "--sc:" + m.color,
             onClick: function () {
               FP.feedback("tap");
-              FP.router.go("#/" + s.id);
+              FP.router.go("#/skill/" + m.id);
             },
           },
-          s.ready ? null : h("span.soon-tag", null, "Soon"),
-          h("span.sk-ico", null, s.glyph),
-          h("span", null, h("div.sk-name", null, s.name), h("div.sk-sub", null, s.sub))
+          h("span.loc-sign", null, m.code),
+          h("span.strip-main", null, h("b", null, m.name), h("small", null, m.sub)),
+          h("span.strip-side", null, best ? h("b", null, best.toFixed(1)) : h("b", null, "—"), h("small", null, best ? "best/min" : "no runs"))
+        );
+      }),
+      FP.SOON.map(function (m) {
+        return h(
+          "div",
+          { class: "strip soon", "aria-label": m.name + " — coming soon" },
+          h("span.loc-sign.off", null, m.code),
+          h("span.strip-main", null, h("b", null, m.name), h("small", null, m.sub)),
+          h("span.strip-side", null, h("span.status", null, "Soon"))
         );
       })
     );
+
+    function quick(m, cfg, title, sub) {
+      return h(
+        "button",
+        {
+          type: "button",
+          class: "quick pressable",
+          onClick: function () {
+            FP.feedback("tap");
+            FP.engine.start(m, cfg);
+          },
+        },
+        h("span.q-arrow", null, FP.icon("play")),
+        h("span", null, h("b", null, title), h("small", null, sub))
+      );
+    }
+
     return ui.screen({
+      className: "home-screen",
       topbar: ui.topbar({
         title: "FEAST Prep",
         left: ui.iconButton("history", "Progress", function () { FP.router.go("#/progress"); }),
@@ -58,28 +90,27 @@
       body: h(
         "div",
         null,
-        h("div.head", null, h("div.eyebrow", null, "ATC aptitude training"), h("h1.page-title", null, "FEAST Prep"), h("p.page-sub", null, "Short daily drills for the skills behind the FEAST selection tests.")),
         h(
-          "div.stats-row",
+          "div.board",
           null,
-          h("div.stat", null, h("b", null, String(streak)), h("span", null, streak === 1 ? "day streak" : "days streak")),
-          h("div.stat", null, h("b", null, String(w.minutes)), h("span", null, "min this week")),
-          h("div.stat", null, h("b", null, String(w.answered)), h("span", null, "answers this week"))
+          h("div.sign-row", null, h("span.loc-sign", null, "ATC"), h("span.dir-sign", null, "Aptitude training ", FP.icon("arrow"))),
+          h("h1.board-title", null, "FEAST Prep"),
+          h("p.board-sub", null, "Short daily drills for the abilities behind ATC selection tests."),
+          h(
+            "div.readouts",
+            null,
+            h("div", null, h("b", null, String(streak)), h("span", null, streak === 1 ? "day streak" : "days streak")),
+            h("div", null, h("b", null, String(w.minutes)), h("span", null, "min this week")),
+            h("div", null, h("b", null, String(w.answered)), h("span", null, "answers"))
+          )
         ),
         h(
-          "button",
-          {
-            type: "button",
-            class: "quick pressable",
-            onClick: function () {
-              FP.feedback("tap");
-              FP.mathRun.start({ types: ["arith", "heading", "tsd", "clock"], level: 2, mode: "sprint", length: 120, answer: "type" });
-            },
-          },
-          h("span.q-ico", null, FP.icon("play")),
-          h("span", null, h("b", null, "Daily sprint"), h("small", null, "2 minutes of mixed mental math"))
+          "div.quick-row",
+          null,
+          quick("math", { types: ["arith", "heading", "tsd", "clock"], level: 2, mode: "sprint", length: 120, answer: "type" }, "Math sprint", "2 min · mixed"),
+          quick("visual", { types: ["rules", "pairs", "flash", "count", "stroop"], level: 2, mode: "sprint", length: 120, answer: "choice" }, "Shapes sprint", "2 min · mixed")
         ),
-        h("div.block", null, h("div.block-title", null, h("span", null, "Skills")), skills),
+        h("div.block", null, h("div.block-title", null, h("span", null, "Skills"), h("span", null, mods.length + " of " + (mods.length + FP.SOON.length) + " open")), strips),
         disclaimer()
       ),
     });
@@ -108,11 +139,20 @@
     return box;
   }
 
+  var progressSkill = null;
   FP.screens.progress = function () {
-    var list = FP.store.history().filter(function (r) { return r.skill === "math"; });
+    var all = FP.store.history();
+    var mods = Object.keys(FP.engine.modules).map(function (k) { return FP.engine.modules[k]; });
+    var withData = mods.filter(function (m) { return all.some(function (r) { return r.skill === m.id; }); });
+    if (!progressSkill || !withData.some(function (m) { return m.id === progressSkill; })) progressSkill = withData.length ? withData[withData.length - 1].id : null;
+    var mod = FP.engine.modules[progressSkill];
+    var list = all.filter(function (r) { return r.skill === progressSkill; });
+    var picker = withData.length > 1
+      ? h("div.block", null, ui.segmented(withData.map(function (m) { return { label: m.name, value: m.id }; }), progressSkill, function (v) { progressSkill = v; FP.router.refresh(); }))
+      : null;
     var body;
     if (!list.length) {
-      body = h("div.empty", null, h("p", null, "No sessions yet."), h("div", { style: "margin-top:16px" }, ui.button("Start a drill", { variant: "primary", onClick: function () { FP.router.go("#/math"); } })));
+      body = h("div.empty", null, h("p", null, "No sessions yet."), h("div", { style: "margin-top:16px" }, ui.button("Start a drill", { variant: "primary", onClick: function () { FP.router.go("#/"); } })));
     } else {
       var recent = list.slice(-30);
       var byType = {};
@@ -124,19 +164,20 @@
           b.ms += r.byType[t].ms;
         });
       });
-      var rows = FP.math.TYPES.filter(function (t) { return byType[t.id]; }).map(function (t) {
+      var rows = mod.types.filter(function (t) { return byType[t.id]; }).map(function (t) {
         var b = byType[t.id];
         return h("tr", null, h("td", null, t.label), h("td.num", null, String(b.n)), h("td.num", null, Math.round((b.ok / b.n) * 100) + "%"), h("td.num", null, (b.ms / b.n / 1000).toFixed(1) + " s"));
       });
       body = h(
         "div",
         null,
+        picker,
         h("div.block", null, h("div.block-title", null, h("span", null, "Speed"), h("span", null, "correct per minute")), h("div.panel", null, sparkline(recent.map(function (r) { return r.rate; })))),
         h(
           "div.block",
           null,
-          h("div.block-title", null, h("span", null, "By topic"), h("span", null, "last 200 sessions")),
-          h("div.panel", null, h("table.table", null, h("thead", null, h("tr", null, h("th", null, "Topic"), h("th.num", null, "Answers"), h("th.num", null, "Accuracy"), h("th.num", null, "Avg time"))), h("tbody", null, rows)))
+          h("div.block-title", null, h("span", null, "By drill"), h("span", null, "last 200 sessions")),
+          h("div.panel", null, h("table.table", null, h("thead", null, h("tr", null, h("th", null, "Drill"), h("th.num", null, "Answers"), h("th.num", null, "Accuracy"), h("th.num", null, "Avg time"))), h("tbody", null, rows)))
         ),
         h(
           "div.block",

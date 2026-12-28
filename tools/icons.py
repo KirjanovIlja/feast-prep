@@ -6,15 +6,11 @@ import pathlib, subprocess, tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="512" height="512">
-<defs><radialGradient id="bg" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#22222a"/><stop offset="1" stop-color="#101014"/></radialGradient>
-<linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c4aa78" stop-opacity="0"/><stop offset="1" stop-color="#c4aa78" stop-opacity=".55"/></linearGradient></defs>
-<rect width="48" height="48" fill="url(#bg)"/>
-<g fill="none" stroke="#f4f2f5" stroke-opacity=".16" stroke-width=".6"><circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="10.5"/><circle cx="24" cy="24" r="5"/>
-<path d="M24 7v34M7 24h34"/></g>
-<path d="M24 24 L24 8 A16 16 0 0 1 37.86 16 Z" fill="url(#sw)"/>
-<path d="M24 24 L37.86 16" stroke="#c4aa78" stroke-width="1.1" stroke-linecap="round"/>
-<circle cx="31.5" cy="14.5" r="1.9" fill="#f4f2f5"/><circle cx="16.5" cy="29.5" r="1.5" fill="#8c79b8"/><circle cx="29" cy="32" r="1.3" fill="#8c79b8" fill-opacity=".8"/>
-<circle cx="24" cy="24" r="1.3" fill="#c4aa78"/>
+<rect width="48" height="48" fill="#0b2a55"/>
+<g fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width=".7"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="11"/><path d="M24 5v38M5 24h38"/></g>
+<rect x="9" y="33" width="30" height="7" rx="1" fill="#111"/><rect x="9.8" y="33.8" width="28.4" height="5.4" rx=".6" fill="none" stroke="#ffc72c" stroke-width=".8"/>
+<text x="24" y="38.2" text-anchor="middle" font-family="DIN Alternate, Helvetica, Arial" font-weight="700" font-size="5" letter-spacing=".5" fill="#ffc72c">FEAST</text>
+<path d="M24 8.5 l1.6 5.2 7.4 4.3 v1.9 l-7.2-2.1 -.4 5.6 2.3 1.8 v1.5 l-3.7-1 -3.7 1 v-1.5 l2.3-1.8 -.4-5.6 -7.2 2.1 v-1.9 l7.4-4.3z" fill="#ffc72c"/>
 </svg>"""
 
 def main():
@@ -22,7 +18,7 @@ def main():
     out.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         page = pathlib.Path(tmp) / "icon.html"
-        page.write_text('<html><body style="margin:0;background:#101014">' + SVG + "</body></html>")
+        page.write_text('<html><body style="margin:0;background:#0b2a55">' + SVG + "</body></html>")
         big = out / "icon-512.png"
         subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
                         "--window-size=512,512", f"--screenshot={big}", page.as_uri()], check=True, capture_output=True)

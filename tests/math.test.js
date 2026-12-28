@@ -77,10 +77,10 @@
   });
 
   T.test("math UI: setup → sprint with keypad answers → results saved", async function () {
-    await T.go("#/math");
+    await T.go("#/skill/math");
     T.ok(T.has("Start"), "setup screen");
     await T.click("Start");
-    T.eq(T.phase(), "#/math/run");
+    T.eq(T.phase(), "#/run/math");
     // answer 3 questions correctly using the on-screen keypad
     for (var k = 0; k < 3; k++) {
       var text = document.querySelector(".q-text").textContent;
@@ -105,13 +105,13 @@
     await T.sleep(150);
     await T.click("End drill");
     await T.sleep(200);
-    T.eq(T.phase(), "#/math");
+    T.eq(T.phase(), "#/skill/math");
     T.eq(FP.store.history().length, 0, "abandoned drill not saved");
   });
 
   T.test("math UI: fixed set with multiple choice finishes and stores a best", async function () {
     FP.store.saveSetup("math", { types: ["arith"], level: 1, mode: "count", length: 10, answer: "choice" });
-    await T.go("#/math");
+    await T.go("#/skill/math");
     await T.click("Start");
     for (var i = 0; i < 10; i++) {
       var text = document.querySelector(".q-text").textContent;
@@ -122,14 +122,14 @@
       await T.sleep(300);
     }
     await T.sleep(300);
-    T.eq(T.phase(), "#/math/results");
+    T.eq(T.phase(), "#/results/math");
     T.ok(T.text().indexOf("10 correct") >= 0 || T.text().indexOf("10\ncorrect") >= 0 || /10\s*correct/.test(T.text()), "10 correct shown");
     T.ok(T.has("Again"));
     var hist = FP.store.history();
     T.eq(hist.length, 1);
     T.eq(hist[0].accuracy, 100);
     T.ok(FP.store.best(hist[0].key), "personal best stored");
-    T.ok(/New best|First best/.test(T.text()), "best badge shown");
+    T.ok(/New best|First best/i.test(T.text()), "best badge shown");
   });
 
   /* Tiny solver for the arithmetic text used in UI tests. */

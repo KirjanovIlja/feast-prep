@@ -15,9 +15,10 @@
       FP.applySettings();
       var R = FP.router;
       R.add("/", FP.screens.home);
-      R.add("/math", FP.screens.math);
-      R.add("/math/run", FP.screens.mathRun);
-      R.add("/math/results", FP.screens.mathResults);
+      R.add("/skill/:id", FP.engine.screens.setup);
+      R.add("/run/:id", FP.engine.screens.run);
+      R.add("/results/:id", FP.engine.screens.results);
+      R.add("/math", function () { setTimeout(function () { R.replace("#/skill/math"); }, 0); return FP.h("div"); });
       R.add("/progress", FP.screens.progress);
       R.add("/settings", FP.screens.settings);
       R.start();

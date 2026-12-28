@@ -1,6 +1,6 @@
 /* Offline cache. The version changes on every build, so phones pick up updates
    the next time the app is opened online; offline it always serves the cached copy. */
-var CACHE = "fp-bbdf213d2e6f";
+var CACHE = "fp-3fbf2e421db6";
 var FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
