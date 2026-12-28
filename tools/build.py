@@ -134,7 +134,13 @@ def build_site(html):
     )
     reg = (
         "<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))"
-        "addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>"
+        "addEventListener('load',function(){var sw=navigator.serviceWorker,had=!!sw.controller,done=false;"
+        # an update took over: reload once so the new version shows now, not on the next launch
+        "sw.addEventListener('controllerchange',function(){if(had&&!done&&!/#\\/run\\//.test(location.hash)){done=true;location.reload();}});"
+        "sw.register('sw.js').then(function(r){"
+        # home-screen apps resume without reloading: check for an update whenever the app comes back
+        "document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')r.update().catch(function(){});});"
+        "}).catch(function(){})});</script>"
     )
     page = html.replace("</head>", head + "</head>", 1).replace("</body>", reg + "</body>", 1)
     (SITE / "index.html").write_text(page, encoding="utf-8")
