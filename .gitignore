@@ -1,0 +1,6 @@
+# private research — not published
+research_notes/
+reports/
+# build artefacts (docs/ IS committed: it is the GitHub Pages site)
+dist/
+.DS_Store

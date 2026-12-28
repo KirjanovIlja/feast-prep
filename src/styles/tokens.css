@@ -1,0 +1,102 @@
+/* ==========================================================================
+   Design tokens
+   ========================================================================== */
+:root {
+  color-scheme: dark;
+
+  /* Palette */
+  --bg: #101014;
+  --surface: #19191f;
+  --elev: #222229;
+  --elev-2: #2a2a32;
+  --text: #f4f2f5;
+  --text-2: #92909a;
+  --text-3: #64626c;
+  --purple: #8c79b8;
+  --purple-soft: rgba(140, 121, 184, 0.14);
+  --gold: #c4aa78;
+  --gold-soft: rgba(196, 170, 120, 0.12);
+  --line: #303038;
+  --line-soft: rgba(255, 255, 255, 0.06);
+  --danger: #c9707a;
+  --danger-soft: rgba(201, 112, 122, 0.12);
+  --success: #7fae8e;
+  --success-soft: rgba(127, 174, 142, 0.12);
+
+  /* Per-game accents (muted, used sparingly) */
+  --g-mafia: #a0525e;
+  --g-mrwhite: #b9b6c4;
+  --g-alias: #5fa39b;
+  --g-crocodile: #8aa86a;
+  --g-spy: #6f8fc2;
+  --g-quiz: #c4aa78;
+
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-display: ui-serif, "New York", "Iowan Old Style", "Palatino", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+  --fs-3xl: 34px;
+  --fs-4xl: 44px;
+
+  /* Spacing */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --gutter: 20px;
+
+  /* Radii */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* Elevation */
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 6px 18px rgba(0, 0, 0, 0.28);
+  --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 18px 40px rgba(0, 0, 0, 0.45);
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-fast: 140ms;
+  --t-med: 260ms;
+  --t-slow: 420ms;
+
+  /* Safe areas */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  --topbar-h: 52px;
+  --tap: 48px;
+  --max-w: 560px;
+}
+
+/* Reduced motion: either the OS preference or the in-app switch */
+@media (prefers-reduced-motion: reduce) {
+  :root:not(.motion-force) {
+    --t-fast: 0ms;
+    --t-med: 0ms;
+    --t-slow: 0ms;
+  }
+}
+:root.motion-off {
+  --t-fast: 0ms;
+  --t-med: 0ms;
+  --t-slow: 0ms;
+}
