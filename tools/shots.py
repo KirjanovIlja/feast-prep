@@ -34,6 +34,8 @@ SCENARIOS = {
     'map': ("#/", 900, "FP.store.saveSetup('radar',{types:['map'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/radar');await T.click('Start');await T.sleep(400);"),
     'route': ("#/", 900, "FP.store.saveSetup('radar',{types:['route'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/radar');await T.click('Start');await T.sleep(400);"),
     'paircol': ("#/", 900, "FP.store.saveSetup('visual',{types:['paircol'],level:3,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');await T.sleep(400);"),
+    'pair-timed': ("#/", 1300, "FP.store.saveSetup('visual',{types:['pcshape','pcnumber','pccolour'],level:2,mode:'count',length:10,answer:'choice',itemLimit:5000});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');await T.sleep(1500);"),
+    'pair-results': ("#/", 1300, "FP.store.saveSetup('visual',{types:['pcshape','pcnumber','pccolour'],level:2,mode:'count',length:10,answer:'choice',itemLimit:2000});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');for(var i=0;i<10;i++){if(i%3===0){var b=document.querySelector('.choices button');if(b)b.click();}await T.sleep(3800);}await T.sleep(800);"),
     "results": ("#/", 1300, "FP.store.saveSetup('visual',{types:['rules','pairs','count','stroop'],level:2,mode:'count',length:10,answer:'choice'});await T.go('#/');await T.go('#/skill/visual');await T.click('Start');for(var i=0;i<10;i++){var b=document.querySelectorAll('.choices button, .keypad button');if(document.querySelector('.choices'))b[i%2].click();else{b[2].dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));}await T.sleep(1700);}await T.sleep(400);"),
 }
 

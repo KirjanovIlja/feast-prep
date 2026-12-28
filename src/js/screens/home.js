@@ -103,7 +103,7 @@
           "div.quick-row",
           null,
           quick("math", { types: ["arith", "heading", "tsd", "clock"], level: 2, mode: "sprint", length: 120, answer: "type" }, "Math sprint", "2 min · mixed"),
-          quick("visual", { types: ["paircol", "rules", "pairs", "flash", "count", "stroop"], level: 2, mode: "sprint", length: 120, answer: "choice" }, "Shapes sprint", "2 min · mixed")
+          quick("visual", { types: ["pcshape", "pcnumber", "pccolour"], level: 2, mode: "count", length: 50, answer: "choice", itemLimit: 3000 }, "Pair drill", "50 items · 3 s each")
         ),
         h("div.block", null, h("div.block-title", null, h("span", null, "Skills"), h("span", null, mods.length + " of " + (mods.length + FP.SOON.length) + " open")), strips),
         disclaimer()

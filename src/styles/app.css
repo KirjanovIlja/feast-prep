@@ -1072,3 +1072,33 @@
 .choices.n4.visual button {
   min-height: 72px;
 }
+
+/* per-item time limit */
+.q-card {
+  position: relative;
+  overflow: hidden;
+}
+.item-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 5px;
+  width: 100%;
+  background: var(--orange);
+  transform-origin: left;
+}
+@keyframes item-bar {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.res-split {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: var(--s-2);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+.res-split .good { color: var(--success); }
+.res-split .bad { color: var(--danger); }
+.res-split .miss { color: var(--text-2); }

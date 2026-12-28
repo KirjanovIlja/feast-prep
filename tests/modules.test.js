@@ -204,6 +204,45 @@
     }
   });
 
+  T.test("pair drills: answer follows the rule's feature only", function () {
+    var mod = E().modules.visual;
+    ["pcshape", "pcnumber", "pccolour"].forEach(function (type) {
+      var ctx = {};
+      var pairs = 0;
+      for (var i = 0; i < 300; i++) {
+        var q = mod.generate({ types: [type], level: 3 }, ctx);
+        var m = q.reviewText.match(/^(\w+) (\w+) (\d) \/ (\w+) (\w+) (\d) — same (\w+) → pair, else colour of the (item|pair item)$/);
+        T.ok(m, "parsable: " + q.reviewText);
+        var A = { colour: m[1], shape: m[2], number: m[3] }, B = { colour: m[4], shape: m[5], number: m[6] };
+        var by = m[7];
+        var expect = A[by] === B[by] ? "pair" : (m[8] === "item" ? A : B).colour.toLowerCase();
+        T.eq(q.answer, expect, q.reviewText);
+        if (q.answer === "pair") pairs++;
+      }
+      T.ok(pairs > 50 && pairs < 170, type + " pairs about a third: " + pairs);
+    });
+  });
+
+  T.test("time per item: an unanswered item counts as missed, not wrong", async function () {
+    FP.store.saveSetup("visual", { types: ["pcshape"], level: 1, mode: "count", length: 10, answer: "choice", itemLimit: 2000 });
+    await T.go("#/");
+    await T.go("#/skill/visual");
+    await T.click("Start");
+    T.ok(document.querySelector(".item-bar").style.animation.indexOf("2000ms") >= 0, "time bar runs");
+    await T.sleep(2300); // let the first item time out
+    document.querySelector(".choices button").click(); // answer the second
+    await T.sleep(400);
+    FP.router.clearGuard();
+    // finish quickly: let the remaining 8 items time out
+    for (var w = 0; w < 120 && T.phase() !== "#/results/visual"; w++) await T.sleep(500);
+    T.eq(T.phase(), "#/results/visual");
+    var r = FP.store.history().filter(function (x) { return x.skill === "visual"; }).slice(-1)[0];
+    T.eq(r.n, 10);
+    T.ok(r.missed >= 9, "missed counted: " + r.missed);
+    T.ok(/missed/.test(T.text()), "results show missed");
+    T.ok(/s\/item/.test(r.label), "label shows the limit");
+  });
+
   /* ---------- UI ---------- */
   async function runSet(id, types) {
     FP.store.saveSetup(id, { types: types, level: 1, mode: "count", length: 10, answer: "choice" });

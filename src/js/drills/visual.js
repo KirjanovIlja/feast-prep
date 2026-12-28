@@ -361,54 +361,50 @@
     };
   }
 
-  /* ---------------- 6. Pair or colour ---------------- */
+  /* ---------------- 6. Pair or colour (shape / number / colour rules) ---------------- */
   var PC_COLORS = ["blue", "yellow", "red"];
   var PC_SHAPES = ["circle", "triangle", "square", "hexagon"];
-  function newPcRule(level) {
-    return {
-      by: level === 1 ? "shape" : pick(["shape", "colour"]),
-      side: level === 3 ? pick(["item", "pair item"]) : "item",
-    };
-  }
-  function genPairColour(level, ctx) {
-    var fresh = false;
-    if (!ctx.rule || ctx.left <= 0) {
-      var r;
-      do { r = newPcRule(level); } while (ctx.rule && level > 1 && r.by === ctx.rule.by && r.side === ctx.rule.side);
-      ctx.rule = r;
-      ctx.left = [12, 8, 5][level - 1];
-      fresh = true;
+  var PC_BY = { pcshape: "shape", pcnumber: "number", pccolour: "colour" };
+  function attr(o, by) { return by === "shape" ? o.shape : by === "number" ? o.num : o.color; }
+  function genPairColour(level, ctx, root, type) {
+    var by = PC_BY[type];
+    // which figure's colour to give when it is not a pair: changes in blocks from Medium up
+    if (!ctx.side || ctx.left <= 0) {
+      ctx.side = level === 1 ? "item" : pick(["item", "pair item"]);
+      ctx.left = [99, 8, 5][level - 1];
     }
     ctx.left--;
-    var rule = ctx.rule;
-    var a = { shape: pick(PC_SHAPES), color: pick(PC_COLORS), num: null };
-    var b = { shape: pick(PC_SHAPES), color: pick(PC_COLORS), num: null };
+    var nums = level === 1 ? [1, 2, 3] : [1, 2, 3, 4, 5, 6];
+    var mk = function () { return { shape: pick(PC_SHAPES), color: pick(PC_COLORS), num: pick(nums) }; };
+    var a = mk(), b = mk();
     var wantPair = Math.random() < 0.35;
-    if (rule.by === "shape") { if (wantPair) b.shape = a.shape; else while (b.shape === a.shape) b.shape = pick(PC_SHAPES); }
-    else { if (wantPair) b.color = a.color; else while (b.color === a.color) b.color = pick(PC_COLORS); }
-    var isPair = rule.by === "shape" ? a.shape === b.shape : a.color === b.color;
-    var colourOf = rule.side === "item" ? a : b;
+    for (var t = 0; t < 50 && (attr(a, by) === attr(b, by)) !== wantPair; t++) b = mk();
+    // near-misses: other features often match, so only the asked feature decides
+    if (level >= 2 && Math.random() < 0.5) {
+      var other = pick(["shape", "number", "colour"].filter(function (x) { return x !== by; }));
+      if (other === "shape") b.shape = a.shape; else if (other === "number") b.num = a.num; else b.color = a.color;
+    }
+    var isPair = attr(a, by) === attr(b, by);
+    var colourOf = ctx.side === "item" ? a : b;
     var ans = isPair ? "pair" : colourOf.color;
+    var ruleKey = by + "/" + ctx.side;
+    var fresh = root.lastPcRule !== ruleKey;
+    root.lastPcRule = ruleKey;
     var banner = h(
       "div.rule-panel",
       null,
-      h("div.rule-head", null, h("span", null, fresh ? "New rule" : "Rule")),
-      h("div.rule-row", null, h("b", null, "1"), "Same " + rule.by + " → PAIR"),
-      h("div.rule-row", null, h("b", null, "2"), "Otherwise → colour of the " + rule.side.toUpperCase())
+      h("div.rule-head", null, h("span", null, fresh ? "New rule" : "Rule"), h("small", null, by + " item")),
+      h("div.rule-row", null, h("b", null, "1"), "Same " + by + " → PAIR"),
+      h("div.rule-row", null, h("b", null, "2"), "Otherwise → colour of the " + ctx.side.toUpperCase())
     );
     return {
       banner: banner,
       bannerFresh: fresh,
       visual: function () {
-        return h(
-          "div.vis-pc",
-          null,
-          h("div", null, h("small", null, "Item"), figEl(a, "mid")),
-          h("div", null, h("small", null, "Pair item"), figEl(b, "mid"))
-        );
+        return h("div.vis-pc", null, h("div", null, h("small", null, "Item"), figEl(a, "mid")), h("div", null, h("small", null, "Pair item"), figEl(b, "mid")));
       },
       text: "",
-      reviewText: describe(a) + " / " + describe(b) + " — same " + rule.by + " → pair, else colour of the " + rule.side,
+      reviewText: describe(a) + " / " + describe(b) + " — same " + by + " → pair, else colour of the " + ctx.side,
       kind: "choice",
       options: ["pair"].concat(PC_COLORS),
       keys: ["", "", "", ""],
@@ -416,17 +412,20 @@
       optionLabel: function (o) { return o === "pair" ? "Pair" : C[o].name; },
       answer: ans,
       display: ans === "pair" ? "Pair" : C[ans].name,
-      explain: isPair ? "Same " + rule.by + " → Pair" : "Different " + rule.by + " → colour of the " + rule.side + ": " + C[colourOf.color].name,
+      explain: isPair ? "Same " + by + " → Pair (ignore the other features)" : "Different " + by + " → colour of the " + ctx.side + ": " + C[colourOf.color].name,
     };
   }
 
-  var GEN = { paircol: genPairColour, rules: genRules, pairs: genPairs, flash: genFlash, count: genCount, stroop: genStroop };
+  var pc = function (type) { return function (level, ctx, root) { return genPairColour(level, ctx, root, type); }; };
+  var GEN = { pcshape: pc("pcshape"), pcnumber: pc("pcnumber"), pccolour: pc("pccolour"), rules: genRules, pairs: genPairs, flash: genFlash, count: genCount, stroop: genStroop };
   var TYPES = [
     { id: "rules", label: "Sorting rules", desc: "Put each figure in a category. The first rule that matches wins; rules change as you go." },
     { id: "pairs", label: "Same or different", desc: "Compare two figures fast — shape, colour, number." },
     { id: "flash", label: "Flash memory", desc: "Shapes flash for 3 seconds, then one question about what you saw." },
     { id: "count", label: "Count fast", desc: "Find and count the targets in a busy field." },
-    { id: "paircol", label: "Pair or colour", desc: "Two figures: answer PAIR if they match by the rule, otherwise tap the colour the rule asks for. The rule changes." },
+    { id: "pcshape", label: "Pair: shape", desc: "PAIR if both figures have the same shape — otherwise tap the colour the rule names. Ignore numbers and colours when judging." },
+    { id: "pcnumber", label: "Pair: number", desc: "PAIR if both show the same number — otherwise the colour the rule names." },
+    { id: "pccolour", label: "Pair: colour", desc: "PAIR if both are the same colour — otherwise the colour the rule names." },
     { id: "stroop", label: "Colour clash", desc: "The word says one colour, the ink shows another — answer what's asked." },
   ];
 
@@ -437,7 +436,7 @@
     code: "SCN",
     name: "Shapes & colours",
     short: "Shapes, colours & numbers",
-    sub: "Pair or colour, sorting rules, compare, flash, count, colour clash",
+    sub: "Pair (shape · number · colour), rules, compare, flash, count, clash",
     color: "var(--orange)",
     intro: "Quick visual decisions under time pressure: apply the rule, compare, remember, count.",
     types: TYPES,
@@ -446,7 +445,7 @@
     generate: function (cfg, ctx) {
       var type = pick(cfg.types);
       ctx[type] = ctx[type] || {};
-      var q = GEN[type](cfg.level, ctx[type]);
+      var q = GEN[type](cfg.level, ctx[type], ctx);
       q.type = type;
       return q;
     },

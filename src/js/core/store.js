@@ -34,7 +34,7 @@
     P.set("history", list);
     var bests = P.get("bests", {}) || {};
     var prev = bests[rec.key] || null;
-    var isBest = rec.counted && (!prev || rec.rate > prev.rate);
+    var isBest = rec.counted && rec.correct > 0 && (!prev || rec.rate > prev.rate);
     if (isBest) {
       bests[rec.key] = { rate: rec.rate, accuracy: rec.accuracy, at: rec.at };
       P.set("bests", bests);

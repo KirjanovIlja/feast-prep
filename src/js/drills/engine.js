@@ -33,12 +33,12 @@
     return mod.types.filter(function (t) { return t.id === id; })[0] || { label: id };
   }
   function cfgKey(mod, c) {
-    return [mod.id, c.types.slice().sort().join("+"), c.level, c.mode, c.length, c.answer].join(":");
+    return [mod.id, c.types.slice().sort().join("+"), c.level, c.mode, c.length, c.answer].join(":") + (c.itemLimit ? ":t" + c.itemLimit : "");
   }
   function cfgLabel(mod, c) {
     var t = c.types.length === mod.types.length ? "Mixed" : c.types.length > 2 ? c.types.length + " drills" : c.types.map(function (id) { return typeMeta(mod, id).label; }).join(", ");
     var len = c.mode === "sprint" ? (c.length >= 60 ? c.length / 60 + " min" : c.length + " s") : c.length + " questions";
-    return t + " · " + LEVELS[c.level - 1].label + " · " + len + (mod.answerModes && c.answer === "choice" ? " · choice" : "");
+    return t + " · " + LEVELS[c.level - 1].label + " · " + len + (mod.answerModes && c.answer === "choice" ? " · choice" : "") + (c.itemLimit ? " · " + c.itemLimit / 1000 + " s/item" : "");
   }
   function defaultCheck(q, given) {
     if (given == null) return false;
@@ -131,6 +131,13 @@
             ui.segmented([{ label: "Sprint", value: "sprint" }, { label: "Fixed set", value: "count" }], cfg.mode, function (v) { cfg.mode = v; drawLength(); save(); }),
             h("div", { style: "margin-top:12px" }, lenBox)
           ),
+          h(
+            "div.panel",
+            null,
+            h("div.opt-title", null, "Time per item"),
+            h("p.opt-desc", null, "Like the real tests: answer before the bar runs out, or the item counts as missed."),
+            ui.segmented([{ label: "Off", value: 0 }, { label: "5 s", value: 5000 }, { label: "3 s", value: 3000 }, { label: "2 s", value: 2000 }], cfg.itemLimit || 0, function (v) { cfg.itemLimit = v; save(); })
+          ),
           mod.answerModes
             ? h(
                 "div.panel",
@@ -173,6 +180,8 @@
     var locked = false;
     var finished = false;
     var flashTimer = null;
+    var itemTimer = null;
+    var itemBar = h("i.item-bar");
     var nextTimer = null;
 
     var timeEl = h("div.run-time");
@@ -184,7 +193,7 @@
     var textEl = h("div.q-text");
     var inputEl = h("div.q-input");
     var fixEl = h("div.q-fix");
-    var card = h("div.q-card", { "aria-live": "polite" }, typeEl, visualEl, textEl, inputEl, fixEl);
+    var card = h("div.q-card", { "aria-live": "polite" }, itemBar, typeEl, visualEl, textEl, inputEl, fixEl);
     var controls = h("div.q-controls");
 
     function correctCount() {
@@ -275,22 +284,36 @@
           shownAt = Date.now();
           drawInput();
           drawControls();
+          startItemClock();
         }, q.flashMs);
       } else {
         showQuestion();
         shownAt = Date.now();
         drawInput();
         drawControls();
+        startItemClock();
       }
       updateHead();
     }
 
-    function answer(given, label) {
+    function startItemClock() {
+      clearTimeout(itemTimer);
+      itemBar.style.animation = "none";
+      if (!cfg.itemLimit) { itemBar.style.display = "none"; return; }
+      itemBar.style.display = "";
+      void itemBar.offsetWidth; // restart the CSS animation
+      itemBar.style.animation = "item-bar " + cfg.itemLimit + "ms linear forwards";
+      itemTimer = setTimeout(function () { answer(null, "missed", true); }, cfg.itemLimit);
+    }
+
+    function answer(given, label, missed) {
       if (locked || finished || !q) return;
       locked = true;
-      var ok = check(q, given);
+      clearTimeout(itemTimer);
+      itemBar.style.animationPlayState = "paused";
+      var ok = !missed && check(q, given);
       var ms = Date.now() - shownAt;
-      session.items.push({ type: q.type, text: q.reviewText || q.text, answer: q.display, given: label != null ? label : given, ok: ok, ms: ms, explain: q.explain });
+      session.items.push({ type: q.type, group: q.group, text: q.reviewText || q.text, answer: q.display, given: label != null ? label : given, ok: ok, missed: !!missed, ms: ms, explain: q.explain });
       FP.feedback(ok ? "correct" : "wrong", ok ? 8 : 25);
       card.classList.add(ok ? "ok" : "bad");
       Array.prototype.forEach.call(controls.querySelectorAll("[data-opt]"), function (b) {
@@ -415,6 +438,7 @@
     }
 
     function stopTimers() {
+      clearTimeout(itemTimer);
       clearInterval(iv);
       clearTimeout(flashTimer);
       clearTimeout(nextTimer);
@@ -431,9 +455,10 @@
       var durationMs = cfg.mode === "sprint" ? cfg.length * 1000 : Date.now() - session.startedAt;
       var byType = {};
       items.forEach(function (x) {
-        var b = (byType[x.type] = byType[x.type] || { n: 0, ok: 0, ms: 0 });
+        var b = (byType[x.type] = byType[x.type] || { n: 0, ok: 0, ms: 0, missed: 0 });
         b.n++;
         if (x.ok) b.ok++;
+        if (x.missed) b.missed++;
         b.ms += x.ms;
       });
       var rec = {
@@ -447,6 +472,7 @@
         n: n,
         correct: ok,
         accuracy: n ? Math.round((ok / n) * 100) : 0,
+        missed: items.filter(function (x) { return x.missed; }).length,
         rate: Math.round((ok / (durationMs / 60000)) * 10) / 10,
         avgMs: n ? Math.round(items.reduce(function (a, x) { return a + x.ms; }, 0) / n) : 0,
         byType: byType,
@@ -500,7 +526,8 @@
     var prev = lastResult.prevBest;
     var rows = mod.types.filter(function (t) { return r.byType[t.id]; }).map(function (t) {
       var b = r.byType[t.id];
-      return h("tr", null, h("td", null, t.label), h("td.num", null, b.ok + " / " + b.n), h("td.num", null, (b.ms / b.n / 1000).toFixed(1) + " s"));
+      var missed = b.missed || 0;
+      return h("tr", null, h("td", null, t.label), h("td.num", null, b.ok + " / " + b.n), h("td.num", null, String(b.n - b.ok - missed)), h("td.num", null, String(missed)), h("td.num", null, (b.ms / b.n / 1000).toFixed(1) + " s"));
     });
     var advice = null;
     if (r.n >= 8) {
@@ -524,6 +551,7 @@
             h("div", null, h("b", null, r.rate.toFixed(1)), h("span", null, "per minute")),
             h("div", null, h("b", null, (r.avgMs / 1000).toFixed(1) + "s"), h("span", null, "per answer"))
           ),
+          h("div.res-split", null, h("span.good", null, r.correct + " correct"), h("span.bad", null, r.n - r.correct - (r.missed || 0) + " incorrect"), h("span.miss", null, (r.missed || 0) + " missed")),
           lastResult.isBest
             ? h("div.best-badge", null, FP.icon("trophy"), prev ? "New best (was " + prev.rate.toFixed(1) + "/min)" : "First best for this setup")
             : prev
@@ -532,7 +560,7 @@
           advice ? h("p.res-sub", null, advice) : null
         ),
         rows.length
-          ? h("div.block", null, h("div.block-title", null, h("span", null, "By drill")), h("div.panel", null, h("table.table", null, h("thead", null, h("tr", null, h("th", null, "Drill"), h("th.num", null, "Correct"), h("th.num", null, "Avg time"))), h("tbody", null, rows))))
+          ? h("div.block", null, h("div.block-title", null, h("span", null, "By drill")), h("div.panel", null, h("table.table", null, h("thead", null, h("tr", null, h("th", null, "Drill"), h("th.num", null, "Correct"), h("th.num", null, "Wrong"), h("th.num", null, "Missed"), h("th.num", null, "Avg"))), h("tbody", null, rows))))
           : h("p.empty", null, "No answers in this drill."),
         r.mistakes.length
           ? h(
