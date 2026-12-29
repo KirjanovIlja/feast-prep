@@ -307,10 +307,74 @@
     };
   }
 
-  var GEN = { instr: genInstr, symbols: genSymbols, digits: genDigits };
+  /* =====================================================================
+     4. Spoken numbers (device voice)
+     ===================================================================== */
+  var WORD = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+  var ICAO = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India", "Kilo", "Lima", "Mike", "Oscar", "Papa", "Romeo", "Sierra", "Tango", "Victor", "Whiskey", "Zulu"];
+  function digitsWords(str) { return str.split("").map(function (c) { return c === "." ? "decimal" : WORD[Number(c)]; }).join(" "); }
+  function randDigits(n, first) {
+    var d = first ? String(ri(1, 9)) : "";
+    while (d.length < n) d += String(ri(0, 9));
+    return d;
+  }
+  var ITEMS = {
+    squawk: function () { var v = String(ri(1, 7)) + ri(0, 7) + ri(0, 7) + ri(0, 7); return { name: "squawk", v: v, say: "squawk " + digitsWords(v) }; },
+    level: function () { var v = String(ri(10, 39) * 10); return { name: "flight level", v: v, say: "climb flight level " + digitsWords(v) }; },
+    heading: function () { var v = ("00" + ri(1, 36) * 10).slice(-3); return { name: "heading", v: v, say: "turn heading " + digitsWords(v) }; },
+    freq: function () { var v = "1" + ri(18, 35) + "." + pick(["05", "15", "25", "35", "45", "55", "65", "75", "85", "95"]); return { name: "frequency", v: v, say: "contact radar on " + digitsWords(v) }; },
+    qnh: function () { var v = String(ri(985, 1035)); return { name: "QNH", v: v, say: "QNH " + digitsWords(v) }; },
+  };
+  function nearMisses(v) {
+    var out = [];
+    var digits = v.split("");
+    for (var i = 0; i < digits.length - 1; i++) {
+      if (digits[i] === "." || digits[i + 1] === "." || digits[i] === digits[i + 1]) continue;
+      var d = digits.slice();
+      var t = d[i]; d[i] = d[i + 1]; d[i + 1] = t; // transposed pair
+      out.push(d.join(""));
+    }
+    for (var k = 0; k < 6; k++) {
+      var e = digits.slice();
+      var j = ri(0, e.length - 1);
+      if (e[j] === ".") continue;
+      e[j] = String((Number(e[j]) + pick([1, 9])) % 10); // one digit off
+      if (!(j === 0 && e[j] === "0")) out.push(e.join(""));
+    }
+    return out;
+  }
+  function genSpoken(level) {
+    var n = [1, 2, 3][level - 1];
+    var kinds = shuffle(Object.keys(ITEMS)).slice(0, n);
+    var parts = kinds.map(function (k) { return ITEMS[k](); });
+    var call = pick(ICAO) + " " + digitsWords(String(ri(1, 9)) + String(ri(0, 9)));
+    var sentence = call + ", " + parts.map(function (p) { return p.say; }).join(", ") + ".";
+    var target = pick(parts);
+    var pool = nearMisses(target.v);
+    parts.forEach(function (p) { if (p !== target && p.v.length === target.v.length) pool.unshift(p.v); }); // another number from the same message
+    var opts = [target.v];
+    pool.forEach(function (o) { if (opts.length < 4 && opts.indexOf(o) < 0) opts.push(o); });
+    while (opts.length < 4) {
+      var extra = target.v.replace(/\d/g, function () { return String(ri(0, 9)); });
+      if (opts.indexOf(extra) < 0) opts.push(extra);
+    }
+    return {
+      speak: sentence,
+      text: "Which was the " + target.name + "?",
+      reviewText: "Heard: “" + sentence + "” — " + target.name + "?",
+      kind: "choice",
+      options: shuffle(opts),
+      answer: target.v,
+      display: target.v,
+      explain: "Chunk while you listen: " + target.name + " " + target.v + ". Other numbers in the message are distractors.",
+    };
+  }
+
+  var GEN = { instr: genInstr, symbols: genSymbols, digits: genDigits, spoken: genSpoken };
   var TYPES = [
     { id: "instr", label: "Instrument readings", desc: "Learn several instrument readings in a few seconds, then answer for each one." },
     { id: "symbols", label: "Symbols + sums", desc: "Memorise symbols, check a few sums, then pick the symbols you saw among look-alikes." },
+    { id: "spoken", label: "Spoken numbers", desc: "A radio-style message is read aloud once (turn the sound on); then pick one number from it. Transposed digits are the trap." },
     { id: "digits", label: "Digit span", desc: "A row of digits flashes; type it back (on Hard, sometimes backwards)." },
   ];
 
@@ -320,7 +384,7 @@
     id: "memory",
     code: "MEM",
     name: "Memory",
-    sub: "Instruments, symbols with sums, digit spans",
+    sub: "Instruments, symbols with sums, spoken numbers, digit spans",
     color: "#138a4e",
     intro: "Short-term memory under interference: learn fast, hold it while doing something else, recall exactly.",
     types: TYPES,

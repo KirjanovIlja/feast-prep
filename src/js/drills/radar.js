@@ -410,20 +410,212 @@
     };
   }
 
-  var GEN = { conflict: genConflict, map: genMap, route: genRouteQ };
+  /* =====================================================================
+     4. Landing sequence (rules as a precedence stack; this app's own rules)
+     ===================================================================== */
+  var PRIMARY = [
+    { id: "pts", text: "Fewest checkpoints to the runway lands first", key: function (a) { return a.pts; } },
+    { id: "fast", text: "Faster aircraft land first", key: function (a) { return -a.spd; } },
+  ];
+  var TIEBREAK = [
+    { id: "fast", text: "Tie → the faster one first", key: function (a) { return -a.spd; } },
+    { id: "slow", text: "Tie → the slower one first", key: function (a) { return a.spd; } },
+    { id: "pts", text: "Tie → fewer checkpoints first", key: function (a) { return a.pts; } },
+  ];
+  function newLandingRules(level) {
+    var primary = pick(PRIMARY);
+    var tb = pick(TIEBREAK.filter(function (t) { return t.id !== primary.id && !(primary.id === "fast" && t.id === "slow"); }));
+    var r = { primary: primary, tie: tb, minSpd: null, emergency: false };
+    if (level >= 2) r.minSpd = pick([180, 200, 220]);
+    if (level >= 3) r.emergency = true;
+    return r;
+  }
+  function landingRuleRows(r) {
+    var rows = [];
+    if (r.minSpd) rows.push("Slower than " + r.minSpd + " kt → cannot land");
+    if (r.emergency) rows.push("EMERGENCY lands before everyone");
+    rows.push(r.primary.text);
+    rows.push(r.tie.text);
+    return rows;
+  }
+  function landingOrder(r, acs) {
+    var able = acs.filter(function (a) { return !r.minSpd || a.spd >= r.minSpd; });
+    return able.slice().sort(function (a, b) {
+      if (r.emergency && a.emg !== b.emg) return a.emg ? -1 : 1;
+      var d = r.primary.key(a) - r.primary.key(b);
+      if (d) return d;
+      return r.tie.key(a) - r.tie.key(b);
+    });
+  }
+  function orderIsStrict(r, order) {
+    for (var i = 1; i < order.length; i++) {
+      var a = order[i - 1], b = order[i];
+      if ((!r.emergency || a.emg === b.emg) && r.primary.key(a) === r.primary.key(b) && r.tie.key(a) === r.tie.key(b)) return false;
+    }
+    return true;
+  }
+  var TRACKS = [[-165, -12], [-120, -140], [0, -175], [120, -140], [165, -12]];
+  function cpF(c) { return 0.2 + 0.18 * c; } // checkpoint c sits at this fraction of the track
+
+  function genLanding(level, ctx) {
+    var fresh = false;
+    if (!ctx.rules || ctx.left <= 0) {
+      ctx.rules = newLandingRules(level);
+      ctx.left = 4;
+      fresh = true;
+    }
+    ctx.left--;
+    var r = ctx.rules;
+    for (var attempt = 0; attempt < 400; attempt++) {
+      var n = [3, 4, 5][level - 1];
+      var tracks = shuffle([0, 1, 2, 3, 4]).slice(0, n);
+      var acs = tracks.map(function (t) {
+        return { id: "ABCDEFGHJKLMNPRSTUVWXYZ"[ri(0, 22)] + "ABCDEFGHJKLMNPRSTUVWXYZ"[ri(0, 22)] + ri(10, 99), track: t, pts: ri(1, 4), spd: ri(14, 30) * 10, emg: false };
+      });
+      if (r.emergency && Math.random() < 0.7) pick(acs).emg = true;
+      if (r.minSpd && Math.random() < 0.7) pick(acs).spd = r.minSpd - ri(1, 6) * 10;
+      if (acs.some(function (a, i) { return acs.some(function (b, j) { return i !== j && a.id === b.id; }); })) continue;
+      var order = landingOrder(r, acs);
+      if (order.length < 2 || !orderIsStrict(r, order)) continue;
+      // make the tie-break matter sometimes
+      var usesTie = order.some(function (a, i) { return i && r.primary.key(order[i - 1]) === r.primary.key(a); });
+      if (level >= 2 && !usesTie && Math.random() < 0.5) continue;
+      var qk = level === 1 ? "first" : level === 2 ? pick(["first", "second", "last"]) : pick(["second", "order", "order"]);
+      var ans, opts, text;
+      if (qk === "order") {
+        ans = order.map(function (a) { return a.id; }).join(" → ");
+        var alt = [];
+        for (var k = 0; k < 30 && alt.length < 3; k++) {
+          var sh = shuffle(order).map(function (a) { return a.id; }).join(" → ");
+          if (sh !== ans && alt.indexOf(sh) < 0) alt.push(sh);
+        }
+        // a classic trap: including an aircraft that cannot land
+        var blocked = acs.filter(function (a) { return order.indexOf(a) < 0; });
+        if (blocked.length && alt.length) alt[0] = order.slice(0, -1).concat([blocked[0]]).map(function (a) { return a.id; }).join(" → ");
+        alt = alt.filter(function (x, i) { return x !== ans && alt.indexOf(x) === i; });
+        if (alt.length < 2) continue;
+        opts = shuffle([ans].concat(alt));
+        text = "Landing order?";
+      } else {
+        var target = qk === "first" ? order[0] : qk === "second" ? order[1] : order[order.length - 1];
+        ans = target.id;
+        opts = shuffle(acs.map(function (a) { return a.id; })).slice(0, 4);
+        if (opts.indexOf(ans) < 0) opts[0] = ans;
+        opts = shuffle(opts);
+        text = "Which aircraft lands " + qk + "?";
+      }
+      var rows = landingRuleRows(r);
+      var markup = function () {
+        var g = '<rect width="380" height="250" rx="6" fill="#0d2748"/><g transform="translate(190 220)">';
+        g += '<rect x="-40" y="-6" width="80" height="12" fill="#c8d2e0"/><text y="26" text-anchor="middle" font-size="12" fill="#8fa6c8">RUNWAY</text>';
+        TRACKS.forEach(function (t) {
+          g += '<path d="M0 0L' + t[0] + " " + t[1] + '" stroke="#3f6aa8" stroke-width="2" stroke-dasharray="4 5"/>';
+          for (var c = 1; c <= 4; c++) g += '<circle cx="' + t[0] * cpF(c) + '" cy="' + t[1] * cpF(c) + '" r="3.5" fill="#8fd3ff"/>';
+        });
+        acs.forEach(function (a) {
+          var t = TRACKS[a.track];
+          var f = cpF(a.pts + 0.5);
+          var x = t[0] * f, y = t[1] * f;
+          var col = a.emg ? "#ff6b5e" : "#6ee07a";
+          g += '<rect x="' + (x - 6) + '" y="' + (y - 6) + '" width="12" height="12" fill="' + col + '"/>';
+          // labels point away from the neighbouring track: tracks 0–2 to the left, 3–4 to the right
+          var leftSide = a.track <= 2;
+          var lx = x + (leftSide ? -10 : 10), anchor = leftSide ? "end" : "start";
+          if (a.track === 0) { lx = x + 10; anchor = "start"; }
+          g += '<text x="' + lx + '" y="' + (y - 10) + '" font-size="13" font-weight="700" text-anchor="' + anchor + '" fill="' + col + '">' + a.id + (a.emg ? " EMG" : "") + '</text><text x="' + lx + '" y="' + (y + 18) + '" font-size="12" text-anchor="' + anchor + '" fill="' + col + '">' + a.spd + " kt</text>";
+        });
+        return g + "</g>";
+      };
+      var expl = "Order: " + order.map(function (a) { return a.id + " (" + a.pts + " pt, " + a.spd + " kt" + (a.emg ? ", EMG" : "") + ")"; }).join(" → ");
+      var excluded = acs.filter(function (a) { return order.indexOf(a) < 0; });
+      if (excluded.length) expl += ". Can't land: " + excluded.map(function (a) { return a.id + " (" + a.spd + " kt)"; }).join(", ");
+      return {
+        banner: h("div.rule-panel", null, h("div.rule-head", null, h("span", null, fresh ? "New rules" : "Rules"), h("small", null, "top rule overrides the ones below")), rows.map(function (t, i) { return h("div.rule-row", null, h("b", null, String(i + 1)), t); })),
+        bannerFresh: fresh,
+        visual: function () { return svgEl("0 0 380 250", markup(), "vis-map"); },
+        text: text,
+        reviewText: text + " — rules: " + rows.join("; "),
+        kind: "choice",
+        options: opts,
+        answer: ans,
+        display: ans,
+        explain: expl + ". Checkpoints = blue dots between the aircraft and the runway.",
+      };
+    }
+    ctx.rules = null;
+    return genLanding(level, ctx);
+  }
+
+  /* =====================================================================
+     5. Heading & turn on the grid
+     ===================================================================== */
+  function hdg3(d) { d = ((Math.round(d) % 360) + 360) % 360 || 360; return ("00" + d).slice(-3); }
+  function genHeading(level) {
+    for (var t = 0; t < 500; t++) {
+      var objs = newMap(level === 1 ? 1 : 2);
+      var acs = objs.filter(function (o) { return o.kind === "aircraft"; });
+      var bcs = objs.filter(function (o) { return o.kind === "beacon"; });
+      var A = pick(acs), B = pick(bcs);
+      var br = bearing(A, B);
+      var r10 = Math.round(br / 10) * 10;
+      if (Math.abs(br - r10) > 2.5 || dist(A, B) < 6) continue;
+      var kind = level === 1 ? "hdg" : pick(["hdg", "turn", "turn"]);
+      var ia = objs.indexOf(A), ib = objs.indexOf(B);
+      if (kind === "hdg") {
+        var opts = [r10, r10 + 30, r10 - 30, r10 + 180].map(hdg3);
+        if (level >= 2) opts[1] = hdg3(r10 + 20);
+        return {
+          visual: function () { return mapEl(objs); },
+          reveal: function () { return mapEl(objs, [ia, ib]); },
+          text: "Heading for " + A.name + " to fly direct to " + B.name + "?",
+          reviewText: "Heading " + A.name + " → " + B.name,
+          kind: "choice",
+          options: shuffle(opts),
+          optionLabel: function (o) { return o + "°"; },
+          answer: hdg3(r10),
+          display: hdg3(r10) + "°",
+          explain: "Measure clockwise from north (up): about " + Math.round(br) + "°. Its reciprocal " + hdg3(r10 + 180) + "° is the classic trap.",
+        };
+      }
+      var d = ((r10 - A.hdg) % 360 + 360) % 360;
+      if (d === 0 || d === 180) continue;
+      var right = d < 180;
+      var amt = right ? d : 360 - d;
+      var fmt = function (dir, a) { return dir + " " + a + "°"; };
+      var ans = fmt(right ? "Right" : "Left", amt);
+      var tOpts = [ans, fmt(right ? "Left" : "Right", amt), fmt(right ? "Right" : "Left", 360 - amt), fmt(right ? "Left" : "Right", 360 - amt)];
+      if (amt === 360 - amt) continue;
+      return {
+        visual: function () { return mapEl(objs); },
+        reveal: function () { return mapEl(objs, [ia, ib]); },
+        text: A.name + " is heading " + hdg3(A.hdg) + "°. Shortest turn to fly direct to " + B.name + "?",
+        reviewText: A.name + " heading " + hdg3(A.hdg) + "° → " + B.name,
+        kind: "choice",
+        options: shuffle(tOpts),
+        answer: ans,
+        display: ans,
+        explain: "Course to " + B.name + " ≈ " + hdg3(r10) + "°. (" + hdg3(r10) + " − " + hdg3(A.hdg) + ") mod 360 = " + d + "° → " + (right ? "under 180, turn right " + amt : "over 180, turn left " + amt) + "°.",
+      };
+    }
+    return genHeading(level);
+  }
+
+  var GEN = { conflict: genConflict, map: genMap, heading: genHeading, landing: genLanding, route: genRouteQ };
   var TYPES = [
     { id: "conflict", label: "Spot the conflict", desc: "Do two triangles point straight at each other with nothing in between? Only the axes named in the question count." },
     { id: "map", label: "Distances & directions", desc: "A radar grid of 5 NM squares: estimate distances, directions, squares and the nearest object. Three questions per picture." },
+    { id: "heading", label: "Heading & turn", desc: "Heading to fly direct to a beacon, and the shortest turn from the current heading. North is up; no protractor." },
+    { id: "landing", label: "Landing sequence", desc: "Who lands first, next, last — apply the rule stack top-down: can't-land rules, emergencies, then the order and tie-break rules." },
     { id: "route", label: "Priority & route", desc: "Who goes first, and the shortest airway route to X — using the rules shown on screen." },
   ];
 
-  FP.radar = { DIRS: DIRS, findConflicts: findConflicts, conflictField: conflictField, axesFor: axesFor, bearing: bearing, dist: dist, square: square, genRoute: genRoute, shortestRoutes: shortestRoutes, adj: adj, GEN: GEN };
+  FP.radar = { landingOrder: landingOrder, newLandingRules: newLandingRules, hdg3: hdg3, DIRS: DIRS, findConflicts: findConflicts, conflictField: conflictField, axesFor: axesFor, bearing: bearing, dist: dist, square: square, genRoute: genRoute, shortestRoutes: shortestRoutes, adj: adj, GEN: GEN };
 
   FP.engine.register({
     id: "radar",
     code: "RAD",
     name: "Radar",
-    sub: "Conflicts, distances & directions, priority",
+    sub: "Conflicts, distances, headings, landing order, priority",
     color: "#0e7490",
     intro: "Read a traffic picture: spot conflicts, judge distance and direction, decide who goes first.",
     types: TYPES,

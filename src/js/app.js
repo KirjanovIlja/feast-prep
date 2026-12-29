@@ -18,6 +18,7 @@
       R.add("/skill/:id", FP.engine.screens.setup);
       R.add("/run/:id", FP.engine.screens.run);
       R.add("/results/:id", FP.engine.screens.results);
+      R.add("/live/attention", FP.attention.screen);
       R.add("/math", function () { setTimeout(function () { R.replace("#/skill/math"); }, 0); return FP.h("div"); });
       R.add("/progress", FP.screens.progress);
       R.add("/settings", FP.screens.settings);

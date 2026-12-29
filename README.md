@@ -12,9 +12,13 @@ with or endorsed by EUROCONTROL. For the real test format use the official FEAST
 - [x] Mental math — arithmetic, headings, speed/time/distance, clock times; sprint or fixed set; typed or multiple choice
 - [x] Shapes & colours — pair or colour, sorting rules (first match wins, rules change), same/different, flash memory, count fast, colour clash
 - [x] Spatial — fold the cube (all 11 nets), equal/unequal line figures, left/right from the figure's view
-- [x] Memory — instrument readings, symbols kept through sums, digit span
-- [x] Radar — spot the conflict, distances & directions on a 5 NM grid, priority & route (the app's own stated rules)
-- [ ] Multitasking
+- [x] Memory — instrument readings, symbols kept through sums, spoken numbers (device voice), digit span
+- [x] Radar — spot the conflict, distances & directions, heading & shortest turn, landing sequence, priority & route (the app's own stated rules)
+- [x] Attention (real time) — vigilance, divided attention, multi-attention (shapes + sums + tones)
+
+Learning tools: **pause** any drill (P / Esc) — every clock freezes, and "Show solution" reveals the answer
+and explanation and sets that item aside (not scored). **Learn style** — no clock; after each answer you see
+the solution and why, then continue when ready. Learn runs and runs with studied items don't set bests.
 
 ## Develop
 No Node needed — vanilla JS, Python 3 build, headless Chrome for tests.

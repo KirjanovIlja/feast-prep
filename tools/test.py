@@ -18,7 +18,7 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 def main():
     subprocess.run([sys.executable, str(ROOT / "tools" / "build.py")], check=True)
     html = (ROOT / "dist" / "feast-prep.html").read_text(encoding="utf-8")
-    order = ["harness.js", "math.test.js", "visual.test.js", "modules.test.js"]
+    order = ["harness.js", "math.test.js", "visual.test.js", "modules.test.js", "learn.test.js"]
     scripts = "".join(
         "<script>" + (ROOT / "tests" / f).read_text(encoding="utf-8") + "</script>" for f in order
     )
@@ -31,8 +31,8 @@ def main():
     with tempfile.TemporaryDirectory() as prof:
         dom = subprocess.run(
             [CHROME, "--headless=new", "--disable-gpu", "--window-size=393,852",
-             "--virtual-time-budget=600000", f"--user-data-dir={prof}", "--dump-dom", out.as_uri()],
-            capture_output=True, text=True, timeout=600,
+             "--virtual-time-budget=1500000", f"--user-data-dir={prof}", "--dump-dom", out.as_uri()],
+            capture_output=True, text=True, timeout=1200,
         ).stdout
     found = re.findall(r'<pre id="test-results">(\[.*?)</pre>', dom, re.S)
     m = found[-1] if found else None

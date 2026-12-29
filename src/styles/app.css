@@ -1102,3 +1102,230 @@
 .res-split .good { color: var(--success); }
 .res-split .bad { color: var(--danger); }
 .res-split .miss { color: var(--text-2); }
+
+/* pause / study / learn */
+.pause-panel {
+  margin: 10px 0 2px;
+}
+.pp-inner {
+  padding: 12px 14px;
+  border-radius: var(--r-lg);
+  background: var(--navy);
+  color: #fff;
+  box-shadow: var(--shadow-2);
+}
+.pp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.pp-head svg {
+  width: 20px;
+  height: 20px;
+  color: var(--sign);
+}
+.pp-head span {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.7;
+}
+.pp-note {
+  margin: 4px 0 10px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+.pp-btns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+.run-time.frozen {
+  color: var(--blue);
+  animation: frozen 1.2s ease-in-out infinite;
+}
+@keyframes frozen {
+  50% { opacity: 0.35; }
+}
+.q-explain {
+  max-width: 34ch;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-2);
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--elev);
+  text-align: left;
+}
+.q-explain .heard {
+  font-style: italic;
+  margin-bottom: 4px;
+  color: var(--text);
+}
+
+/* ---------------- live attention tasks ---------------- */
+.live-card {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-4);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow-1);
+  min-height: 300px;
+}
+.live-intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  border-radius: var(--r-xl);
+  background: rgba(255, 255, 255, 0.96);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--text);
+  z-index: 2;
+}
+.live-stage .live-svg {
+  width: 270px;
+  height: 270px;
+  display: block;
+}
+.live-controls {
+  margin-top: var(--s-3);
+}
+.live-controls.multi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.live-tip {
+  margin-top: var(--s-3);
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.live-windows {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+.live-windows.n2 {
+  grid-template-columns: 1fr;
+  max-width: 300px;
+}
+.live-win {
+  position: relative;
+  padding: 0;
+  border-radius: 10px;
+  border: 3px solid transparent;
+  touch-action: manipulation;
+  line-height: 0;
+}
+.live-win.flash-ok {
+  border-color: var(--success);
+}
+.live-win.hot {
+  border-color: var(--orange);
+}
+.live-win-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.lw-num {
+  position: absolute;
+  left: 8px;
+  top: 12px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+  color: #8fa6c8;
+}
+.live-multi {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+.lm-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--elev);
+}
+.lm-panel small {
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+.lm-pair {
+  display: flex;
+  gap: 24px;
+}
+.dots3 {
+  display: grid;
+  grid-template-columns: repeat(3, 18px);
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fff;
+}
+.dots3 i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #c4ccd8;
+}
+.dots3 i.on {
+  background: var(--navy);
+  border-color: var(--navy);
+}
+.live-eq {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.live-eq.done {
+  opacity: 0.35;
+}
+.live-tone {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 18px;
+  color: var(--text-3);
+  background: var(--elev);
+}
+.live-tone.on {
+  background: var(--orange);
+  color: #fff;
+}
+.pp-note.pre {
+  white-space: pre-line;
+}

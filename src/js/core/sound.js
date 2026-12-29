@@ -58,6 +58,11 @@
   }
 
   var PATCHES = {
+    alert: function (t) {
+      // the multi-attention warning tone: short, clear, unlike the feedback sounds
+      tone(988, t, 0.16, "square", 0.35);
+      tone(988, t + 0.22, 0.16, "square", 0.35);
+    },
     tap: function (t) {
       tone(660, t, 0.06, "sine", 0.25);
     },

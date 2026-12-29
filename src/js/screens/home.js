@@ -6,7 +6,7 @@
   var ui = FP.ui;
 
   /* Modules still to build — shown on the board as "soon". */
-  FP.SOON = [{ code: "MLT", name: "Multitasking", sub: "Several streams at once" }];
+  FP.SOON = [];
 
   function disclaimer() {
     return h(

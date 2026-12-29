@@ -33,10 +33,11 @@
     return mod.types.filter(function (t) { return t.id === id; })[0] || { label: id };
   }
   function cfgKey(mod, c) {
-    return [mod.id, c.types.slice().sort().join("+"), c.level, c.mode, c.length, c.answer].join(":") + (c.itemLimit ? ":t" + c.itemLimit : "");
+    return [mod.id, c.types.slice().sort().join("+"), c.level, c.mode, c.length, c.answer].join(":") + (c.itemLimit && c.style !== "learn" ? ":t" + c.itemLimit : "") + (c.style === "learn" ? ":learn" : "");
   }
   function cfgLabel(mod, c) {
     var t = c.types.length === mod.types.length ? "Mixed" : c.types.length > 2 ? c.types.length + " drills" : c.types.map(function (id) { return typeMeta(mod, id).label; }).join(", ");
+    if (c.style === "learn") return t + " · " + LEVELS[c.level - 1].label + " · " + c.length + " questions · learn";
     var len = c.mode === "sprint" ? (c.length >= 60 ? c.length / 60 + " min" : c.length + " s") : c.length + " questions";
     return t + " · " + LEVELS[c.level - 1].label + " · " + len + (mod.answerModes && c.answer === "choice" ? " · choice" : "") + (c.itemLimit ? " · " + c.itemLimit / 1000 + " s/item" : "");
   }
@@ -65,6 +66,9 @@
     var cfg = Object.assign({}, mod.defaults, FP.store.lastSetup(mod.id, mod.defaults));
     cfg.types = (cfg.types || []).filter(function (t) { return mod.types.some(function (x) { return x.id === t; }); });
     if (!cfg.types.length) cfg.types = mod.defaults.types.slice();
+    if (mod.single) cfg.types = cfg.types.slice(0, 1);
+    if (mod.live) cfg.mode = "sprint";
+    cfg.style = cfg.style || "test";
     var bestLine = h("span");
     var lenBox = h("div");
 
@@ -94,6 +98,13 @@
             "aria-pressed": cfg.types.indexOf(t.id) >= 0 ? "true" : "false",
             onClick: function () {
               var i = cfg.types.indexOf(t.id);
+              if (mod.single) {
+                cfg.types = [t.id];
+                Array.prototype.forEach.call(tags.children, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+                FP.feedback("tap", 5);
+                save();
+                return;
+              }
               if (i >= 0) {
                 if (cfg.types.length === 1) { ui.toast("Keep at least one drill"); return; }
                 cfg.types.splice(i, 1);
@@ -110,7 +121,31 @@
     );
     var help = h("div.type-help", null, mod.types.map(function (t) { return h("div.th-row", null, h("b", null, t.label), h("span", null, t.desc)); }));
 
+    var formatPanel = h(
+      "div.panel",
+      null,
+      h("div.opt-title", null, mod.live ? "Length" : "Format"),
+      mod.live ? null : ui.segmented([{ label: "Sprint", value: "sprint" }, { label: "Fixed set", value: "count" }], cfg.mode, function (v) { cfg.mode = v; drawLength(); save(); }),
+      h("div", { style: mod.live ? "" : "margin-top:12px" }, lenBox)
+    );
+    var timePanel = mod.live
+      ? h("div")
+      : h(
+          "div.panel",
+          null,
+          h("div.opt-title", null, "Time per item"),
+          h("p.opt-desc", null, "Like the real tests: answer before the bar runs out, or the item counts as missed."),
+          ui.segmented([{ label: "Off", value: 0 }, { label: "5 s", value: 5000 }, { label: "3 s", value: 3000 }, { label: "2 s", value: 2000 }], cfg.itemLimit || 0, function (v) { cfg.itemLimit = v; save(); })
+        );
+    function syncStyle() {
+      var learnMode = cfg.style === "learn";
+      if (learnMode && cfg.mode !== "count") { cfg.mode = "count"; drawLength(); }
+      var seg = formatPanel.querySelector(".segmented");
+      if (seg && !mod.live) seg.style.display = learnMode ? "none" : "";
+      timePanel.style.display = learnMode || mod.live ? "none" : "";
+    }
     drawLength();
+    syncStyle();
     save();
     return ui.screen({
       topbar: ui.topbar({ left: ui.backButton("#/"), title: mod.name }),
@@ -123,21 +158,18 @@
           "div.block",
           null,
           h("div.block-title", null, h("span", null, "Session"), bestLine),
+          mod.live
+            ? null
+            : h(
+                "div.panel",
+                null,
+                h("div.opt-title", null, "Style"),
+                h("p.opt-desc", null, "Test: timed, like the real thing (pause any time). Learn: no clock — after every answer you see why, then go on when ready."),
+                ui.segmented([{ label: "Test", value: "test" }, { label: "Learn", value: "learn" }], cfg.style, function (v) { cfg.style = v; syncStyle(); save(); })
+              ),
           h("div.panel", null, h("div.opt-title", null, "Difficulty"), ui.segmented(LEVELS, cfg.level, function (v) { cfg.level = v; save(); })),
-          h(
-            "div.panel",
-            null,
-            h("div.opt-title", null, "Format"),
-            ui.segmented([{ label: "Sprint", value: "sprint" }, { label: "Fixed set", value: "count" }], cfg.mode, function (v) { cfg.mode = v; drawLength(); save(); }),
-            h("div", { style: "margin-top:12px" }, lenBox)
-          ),
-          h(
-            "div.panel",
-            null,
-            h("div.opt-title", null, "Time per item"),
-            h("p.opt-desc", null, "Like the real tests: answer before the bar runs out, or the item counts as missed."),
-            ui.segmented([{ label: "Off", value: 0 }, { label: "5 s", value: 5000 }, { label: "3 s", value: 3000 }, { label: "2 s", value: 2000 }], cfg.itemLimit || 0, function (v) { cfg.itemLimit = v; save(); })
-          ),
+          formatPanel,
+          timePanel,
           mod.answerModes
             ? h(
                 "div.panel",
@@ -149,7 +181,7 @@
             : null
         )
       ),
-      footer: ui.button("Start", { variant: "primary", size: "lg", block: true, icon: "play", onClick: function () { start(mod.id, cfg); } }),
+      footer: ui.button("Start", { variant: "primary", size: "lg", block: true, icon: "play", onClick: function () { if (mod.live) mod.start(cfg); else start(mod.id, cfg); } }),
     });
   }
 
@@ -164,6 +196,23 @@
     FP.router.go("#/run/" + id);
   }
 
+  /** Speak a text with the device voice (works offline on iOS/macOS); calls done when finished. */
+  function speak(text, done) {
+    var called = false;
+    var finish = function () { if (!called) { called = true; done(); } };
+    // fallback in case the voice never reports the end (or there is no voice)
+    var fallback = setTimeout(finish, 900 + text.split(/\s+/).length * 420);
+    try {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-GB";
+      u.rate = 0.95;
+      u.onend = function () { clearTimeout(fallback); setTimeout(finish, 250); };
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
   function runScreen(params) {
     var mod = MODULES[params.id];
     if (!session || !mod || session.id !== mod.id) {
@@ -171,6 +220,11 @@
       return h("div");
     }
     var cfg = session.cfg;
+    var learn = cfg.style === "learn";
+    if (learn) {
+      cfg.mode = "count";
+      cfg.itemLimit = 0;
+    }
     var s = FP.store.settings();
     var check = checkFor(mod);
     var endAt = cfg.mode === "sprint" ? session.startedAt + cfg.length * 1000 : null;
@@ -179,10 +233,22 @@
     var shownAt = 0;
     var locked = false;
     var finished = false;
-    var flashTimer = null;
-    var itemTimer = null;
+    var paused = false;
+    var pausedAt = 0;
+    var waitingNext = false; // learn mode: waiting for "Next"
+    var answeredCurrent = false;
+    // timers that a pause can freeze: { id, end, fn }
+    var T = { flash: null, item: null, next: null };
+    var held = {};
+    function setT(name, fn, ms) {
+      clearT(name);
+      T[name] = { id: setTimeout(function () { T[name] = null; fn(); }, ms), end: Date.now() + ms, fn: fn };
+    }
+    function clearT(name) {
+      if (T[name]) clearTimeout(T[name].id);
+      T[name] = null;
+    }
     var itemBar = h("i.item-bar");
-    var nextTimer = null;
 
     var timeEl = h("div.run-time");
     var scoreEl = h("div.run-score");
@@ -193,13 +259,17 @@
     var textEl = h("div.q-text");
     var inputEl = h("div.q-input");
     var fixEl = h("div.q-fix");
-    var card = h("div.q-card", { "aria-live": "polite" }, itemBar, typeEl, visualEl, textEl, inputEl, fixEl);
+    var explainEl = h("div.q-explain");
+    var card = h("div.q-card", { "aria-live": "polite" }, itemBar, typeEl, visualEl, textEl, inputEl, fixEl, explainEl);
     var controls = h("div.q-controls");
+    var pausePanel = h("div.pause-panel");
+    pausePanel.style.display = "none";
 
     function correctCount() {
       return session.items.filter(function (x) { return x.ok; }).length;
     }
     function updateHead() {
+      if (paused) return;
       scoreEl.innerHTML = "";
       scoreEl.appendChild(h("b", null, String(correctCount())));
       scoreEl.appendChild(document.createTextNode(cfg.mode === "count" ? " / " + session.items.length : " correct"));
@@ -208,9 +278,9 @@
         timeEl.textContent = FP.fmtTime(left);
         timeEl.classList.toggle("low", left <= 10);
         barFill.style.width = (left / cfg.length) * 100 + "%";
-        if (left <= 0) finish();
+        if (left <= 0 && !waitingNext) finish();
       } else {
-        var n = Math.min(session.items.length + 1, cfg.length);
+        var n = Math.min(session.items.length + (answeredCurrent ? 0 : 1), cfg.length);
         timeEl.textContent = n + "/" + cfg.length;
         barFill.style.width = (session.items.length / cfg.length) * 100 + "%";
       }
@@ -256,36 +326,46 @@
       textEl.classList.toggle("small", !!q.visual);
     }
 
+    function ask() {
+      // end of the flash / audio phase: hide the picture and ask
+      if (finished) return;
+      q.flashing = false;
+      q.text = q.askText;
+      var vis = q.visual;
+      q.visual = q.mask || null;
+      showQuestion();
+      q.visual = vis;
+      locked = false;
+      shownAt = Date.now();
+      drawInput();
+      drawControls();
+      startItemClock();
+    }
+
     function next() {
       q = mod.generate(cfg, session.ctx);
       typed = "";
       locked = false;
+      waitingNext = false;
+      answeredCurrent = false;
       card.classList.remove("ok", "bad");
       fixEl.textContent = "";
-      if (q.flashMs) {
-        // show the picture, then hide it and ask
+      explainEl.innerHTML = "";
+      explainEl.style.display = "none";
+      if (q.flashMs || q.speak) {
         q.flashing = true;
-        var ask = q.text;
-        q.text = q.flashText || "Remember…";
+        q.askText = q.text;
+        q.text = q.flashText || (q.speak ? "Listen…" : "Remember…");
+        var vis = q.visual;
+        if (q.speak) q.visual = null;
         showQuestion();
+        q.visual = vis;
         drawInput();
         controls.innerHTML = "";
-        controls.appendChild(h("div.flash-wait", null, "Look carefully"));
+        controls.appendChild(h("div.flash-wait", null, q.speak ? "Listen carefully" : "Look carefully"));
         locked = true;
-        flashTimer = setTimeout(function () {
-          if (finished) return;
-          q.flashing = false;
-          q.text = ask;
-          var vis = q.visual;
-          q.visual = q.mask || null;
-          showQuestion();
-          q.visual = vis;
-          locked = false;
-          shownAt = Date.now();
-          drawInput();
-          drawControls();
-          startItemClock();
-        }, q.flashMs);
+        if (q.speak) speak(q.speak, function () { if (!finished) setT("flash", ask, 400); });
+        else setT("flash", ask, q.flashMs);
       } else {
         showQuestion();
         shownAt = Date.now();
@@ -297,19 +377,58 @@
     }
 
     function startItemClock() {
-      clearTimeout(itemTimer);
+      clearT("item");
       itemBar.style.animation = "none";
       if (!cfg.itemLimit) { itemBar.style.display = "none"; return; }
       itemBar.style.display = "";
       void itemBar.offsetWidth; // restart the CSS animation
       itemBar.style.animation = "item-bar " + cfg.itemLimit + "ms linear forwards";
-      itemTimer = setTimeout(function () { answer(null, "missed", true); }, cfg.itemLimit);
+      setT("item", function () { answer(null, "missed", true); }, cfg.itemLimit);
+    }
+
+    function showSolution(ok) {
+      fixEl.innerHTML = "";
+      fixEl.appendChild(document.createTextNode(ok ? "Correct: " : "Answer: "));
+      fixEl.appendChild(h("b", null, q.display));
+      if (q.reveal) {
+        // redraw the picture with the answer marked (e.g. the conflicting pair)
+        visualEl.innerHTML = "";
+        visualEl.appendChild(q.reveal());
+        visualEl.style.display = "";
+      } else if (q.mask && q.visual) {
+        visualEl.innerHTML = "";
+        visualEl.appendChild(q.visual());
+        visualEl.style.display = "";
+      }
+      if (q.speak) {
+        explainEl.innerHTML = "";
+        explainEl.appendChild(h("div.heard", null, "You heard: “" + q.speak + "”"));
+      }
+    }
+    function showExplain() {
+      if (!q.explain) return;
+      explainEl.appendChild(h("div", null, q.explain));
+      explainEl.style.display = "";
+    }
+
+    function proceed() {
+      if (finished) return;
+      if (cfg.mode === "count" && session.items.length >= cfg.length) finish();
+      else if (cfg.mode === "sprint" && Date.now() >= endAt) finish();
+      else next();
+    }
+
+    function waitForNext() {
+      waitingNext = true;
+      controls.innerHTML = "";
+      controls.appendChild(ui.button(cfg.mode === "count" && session.items.length >= cfg.length ? "See results" : "Next", { variant: "primary", size: "lg", block: true, icon: "arrow", onClick: proceed }));
     }
 
     function answer(given, label, missed) {
-      if (locked || finished || !q) return;
+      if (locked || finished || paused || !q) return;
       locked = true;
-      clearTimeout(itemTimer);
+      answeredCurrent = true;
+      clearT("item");
       itemBar.style.animationPlayState = "paused";
       var ok = !missed && check(q, given);
       var ms = Date.now() - shownAt;
@@ -319,38 +438,101 @@
       Array.prototype.forEach.call(controls.querySelectorAll("[data-opt]"), function (b) {
         var v = b.getAttribute("data-opt");
         if (v === String(given)) b.classList.add(ok ? "ok" : "bad");
-        if (!ok && s.showAnswer && check(q, v)) b.classList.add("ok");
+        if (!ok && (s.showAnswer || learn) && check(q, v)) b.classList.add("ok");
       });
-      var delay = 170;
-      if (!ok && s.showAnswer) {
-        fixEl.innerHTML = "";
-        fixEl.appendChild(document.createTextNode("Answer: "));
-        fixEl.appendChild(h("b", null, q.display));
-        if (q.reveal) {
-          // redraw the picture with the answer marked (e.g. the conflicting pair)
-          visualEl.innerHTML = "";
-          visualEl.appendChild(q.reveal());
-          visualEl.style.display = "";
-        } else if (q.mask && q.visual) {
-          // reveal the picture again so the mistake can be seen
-          visualEl.innerHTML = "";
-          visualEl.appendChild(q.visual());
-          visualEl.style.display = "";
-        }
-        delay = q.reveal ? 2200 : q.visual ? 1500 : 1100;
-      }
       updateHead();
-      if (cfg.mode === "count" && session.items.length >= cfg.length) {
-        nextTimer = setTimeout(finish, delay);
+      if (learn) {
+        // learn mode: always stop, show why, continue when ready
+        showSolution(ok);
+        showExplain();
+        waitForNext();
         return;
       }
-      nextTimer = setTimeout(function () {
-        if (!finished) next();
-      }, delay);
+      var delay = 170;
+      if (!ok && s.showAnswer) {
+        showSolution(false);
+        delay = q.reveal ? 2200 : q.visual ? 1500 : 1100;
+      }
+      setT("next", proceed, delay);
+    }
+
+    /* ---------- pause: freeze every clock, optionally study the item ---------- */
+    function pause() {
+      if (finished || paused || waitingNext) return;
+      if (q && q.speak && q.flashing) { ui.toast("Wait for the audio to finish"); return; }
+      paused = true;
+      pausedAt = Date.now();
+      Object.keys(T).forEach(function (k) {
+        if (T[k]) {
+          held[k] = { left: Math.max(0, T[k].end - pausedAt), fn: T[k].fn };
+          clearTimeout(T[k].id);
+          T[k] = null;
+        }
+      });
+      itemBar.style.animationPlayState = "paused";
+      timeEl.classList.add("frozen");
+      drawPausePanel(false);
+      FP.feedback("tap", 5);
+    }
+    function resume(skipToNext) {
+      if (!paused) return;
+      var delta = Date.now() - pausedAt;
+      paused = false;
+      if (endAt) endAt += delta;
+      shownAt += delta;
+      pausePanel.style.display = "none";
+      timeEl.classList.remove("frozen");
+      var h2 = held;
+      held = {};
+      if (skipToNext) {
+        proceed();
+        return;
+      }
+      Object.keys(h2).forEach(function (k) { setT(k, h2[k].fn, h2[k].left); });
+      if (!locked) itemBar.style.animationPlayState = "running";
+      updateHead();
+    }
+    function study() {
+      // show the full solution; an unanswered item is set aside (not scored)
+      var unanswered = !answeredCurrent;
+      if (unanswered) {
+        session.studied = (session.studied || 0) + 1;
+        locked = true;
+        answeredCurrent = true;
+        held = {}; // its timers no longer matter
+        if (q.flashing) { q.flashing = false; q.text = q.askText; showQuestion(); }
+        Array.prototype.forEach.call(controls.querySelectorAll("[data-opt]"), function (b) {
+          if (check(q, b.getAttribute("data-opt"))) b.classList.add("ok");
+        });
+      }
+      explainEl.innerHTML = "";
+      showSolution(true);
+      showExplain();
+      drawPausePanel(true);
+    }
+    function drawPausePanel(studied) {
+      pausePanel.innerHTML = "";
+      pausePanel.appendChild(
+        h(
+          "div.pp-inner",
+          null,
+          h("div.pp-head", null, FP.icon("pause"), h("b", null, "Paused"), h("span", null, "the clock is stopped")),
+          studied
+            ? h("p.pp-note", null, "Take your time with the solution. This item isn't scored.")
+            : h("p.pp-note", null, "Look at the problem as long as you like. “Show solution” sets this item aside — it won't count."),
+          h(
+            "div.pp-btns",
+            null,
+            studied ? null : ui.button("Show solution", { variant: "secondary", icon: "eye", onClick: study }),
+            ui.button(studied ? "Next item" : "Resume", { variant: "primary", icon: studied ? "arrow" : "play", onClick: function () { resume(studied); } })
+          )
+        )
+      );
+      pausePanel.style.display = "";
     }
 
     function press(k) {
-      if (locked || !q || q.kind !== "num") return;
+      if (locked || paused || !q || q.kind !== "num") return;
       if (k === "del") typed = typed.slice(0, -1);
       else if (k === "ok") {
         if (typed) answer(typed);
@@ -418,6 +600,16 @@
 
     function onKey(e) {
       if (e.metaKey || e.ctrlKey || e.altKey || !q) return;
+      if (e.key === "p" || e.key === "P" || e.key === "Escape") {
+        e.preventDefault();
+        if (paused) resume(false); else pause();
+        return;
+      }
+      if (paused) return;
+      if (waitingNext) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); proceed(); }
+        return;
+      }
       if (q.kind === "choice") {
         var idx = "1234".indexOf(e.key);
         if (idx < 0) idx = "abcd".indexOf(e.key.toLowerCase());
@@ -438,10 +630,10 @@
     }
 
     function stopTimers() {
-      clearTimeout(itemTimer);
       clearInterval(iv);
-      clearTimeout(flashTimer);
-      clearTimeout(nextTimer);
+      Object.keys(T).forEach(clearT);
+      held = {};
+      try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
     }
 
     function finish() {
@@ -473,11 +665,12 @@
         correct: ok,
         accuracy: n ? Math.round((ok / n) * 100) : 0,
         missed: items.filter(function (x) { return x.missed; }).length,
+        studied: session.studied || 0,
         rate: Math.round((ok / (durationMs / 60000)) * 10) / 10,
         avgMs: n ? Math.round(items.reduce(function (a, x) { return a + x.ms; }, 0) / n) : 0,
         byType: byType,
         mistakes: items.filter(function (x) { return !x.ok; }).slice(0, 40),
-        counted: n >= 5,
+        counted: n >= 5 && !learn && !session.studied, // learn runs and studied runs don't set bests
       };
       lastResult = n ? FP.store.addSession(rec) : { record: rec, isBest: false, prevBest: null };
       session = null;
@@ -503,8 +696,13 @@
 
     return ui.screen({
       className: "run-screen",
-      topbar: ui.topbar({ left: ui.iconButton("close", "End drill", function () { FP.router.go("#/skill/" + mod.id); }), title: mod.name, titleAlways: true }),
-      body: h("div.run", { style: "--sc:" + mod.color }, h("div.run-head", null, timeEl, scoreEl), h("div.run-bar", null, barFill), bannerEl, card, controls),
+      topbar: ui.topbar({
+        left: ui.iconButton("close", "End drill", function () { FP.router.go("#/skill/" + mod.id); }),
+        title: learn ? mod.name + " · learn" : mod.name,
+        titleAlways: true,
+        right: learn ? null : ui.iconButton("pause", "Pause", function () { if (paused) resume(false); else pause(); }),
+      }),
+      body: h("div.run", { style: "--sc:" + mod.color }, h("div.run-head", null, timeEl, scoreEl), h("div.run-bar", null, barFill), pausePanel, bannerEl, card, controls),
       onCleanup: function () {
         stopTimers();
         document.removeEventListener("keydown", onKey);
@@ -524,8 +722,11 @@
     var r = lastResult.record;
     var cfg = r.cfg;
     var prev = lastResult.prevBest;
-    var rows = mod.types.filter(function (t) { return r.byType[t.id]; }).map(function (t) {
-      var b = r.byType[t.id];
+    var order = mod.types.map(function (t) { return t.id; });
+    var keys = Object.keys(r.byType).sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
+    var rows = keys.map(function (k) {
+      var t = { label: (mod.streamLabels && mod.streamLabels[k]) || typeMeta(mod, k).label };
+      var b = r.byType[k];
       var missed = b.missed || 0;
       return h("tr", null, h("td", null, t.label), h("td.num", null, b.ok + " / " + b.n), h("td.num", null, String(b.n - b.ok - missed)), h("td.num", null, String(missed)), h("td.num", null, (b.ms / b.n / 1000).toFixed(1) + " s"));
     });
@@ -551,7 +752,7 @@
             h("div", null, h("b", null, r.rate.toFixed(1)), h("span", null, "per minute")),
             h("div", null, h("b", null, (r.avgMs / 1000).toFixed(1) + "s"), h("span", null, "per answer"))
           ),
-          h("div.res-split", null, h("span.good", null, r.correct + " correct"), h("span.bad", null, r.n - r.correct - (r.missed || 0) + " incorrect"), h("span.miss", null, (r.missed || 0) + " missed")),
+          h("div.res-split", null, h("span.good", null, r.correct + " correct"), h("span.bad", null, r.n - r.correct - (r.missed || 0) + " incorrect"), h("span.miss", null, (r.missed || 0) + " missed"), r.studied ? h("span.miss", null, r.studied + " studied") : null),
           lastResult.isBest
             ? h("div.best-badge", null, FP.icon("trophy"), prev ? "New best (was " + prev.rate.toFixed(1) + "/min)" : "First best for this setup")
             : prev
@@ -587,12 +788,22 @@
         "div.btn-row",
         null,
         ui.button("Change", { variant: "secondary", size: "lg", onClick: function () { FP.router.go("#/skill/" + mod.id); } }),
-        ui.button("Again", { variant: "primary", size: "lg", icon: "refresh", onClick: function () { start(mod.id, cfg); } })
+        ui.button("Again", { variant: "primary", size: "lg", icon: "refresh", onClick: function () { if (mod.live) mod.start(cfg); else start(mod.id, cfg); } })
       ),
     });
   }
 
+  /** Live modules (real-time tasks) hand over a finished record here. */
+  function showResults(rec) {
+    lastResult = rec.n ? FP.store.addSession(rec) : { record: rec, isBest: false, prevBest: null };
+    FP.router.replace("#/results/" + rec.skill);
+  }
+
   FP.engine = {
+    showResults: showResults,
+    cfgKey: cfgKey,
+    cfgLabel: cfgLabel,
+    speak: speak,
     LEVELS: LEVELS,
     modules: MODULES,
     register: register,
